@@ -169,17 +169,21 @@ sudo bash scripts/register-cli.sh /opt/suixin-notes
 
 ```bash
 suixin                 # 一键运维菜单
-suixin status          # 状态（含版本号）
-suixin start|stop|restart
+suixin status          # 状态（含版本号；被 pm2 托管时显示 [online] PID 重启次数）
+suixin start|stop|restart  # 自动识别 pm2：托管中走 pm2，否则按端口管理
 suixin version         # 查看版本
 suixin update --restart  # 在线更新并重启
 suixin check           # 检查是否有新版本
 suixin fill            # 补全缺失代码
 suixin rollback        # 回滚
 suixin logs            # 实时日志
+suixin ts              # Turnstile 密钥自检（判断 Secret 是否有效）
 suixin maint-on "消息" # 开启维护
 suixin help            # 全部命令
 ```
+
+> **pm2 识别**：只要该应用被 pm2 托管（online 或 stopped），`suixin start/stop/restart`
+> 都会走 `pm2 start/stop/restart`，不会另起前台进程抢端口；未托管时退回按端口启停。
 
 > 一键安装脚本（`install.sh`，root 运行时）会自动完成注册；已装好的环境手动跑上面这条即可。
 
@@ -356,8 +360,9 @@ submit.your-domain.com   → 服务器公网 IP
 
 | 场景 | 行为 |
 |---|---|
-| 本地 `127.0.0.1` 直连 | 跳过验证（方便调试）|
-| 公网访问主站/投稿站 | 要求验证 |
+| 本地 `127.0.0.1` 直连 | 跳过验证（`TURNSTILE_SKIP_LOCAL=1` 时，方便调试）|
+| 公网访问主站/投稿站 | 页面级验证 |
+| **管理员登录** | **双重验证**：先过页面级，再在登录表单完成一次（防自动破解）|
 | 验证接口 `/api/turnstile/*` | 放行 |
 
 ---

@@ -143,6 +143,8 @@ function registerRoutes(app) {
 function isWhitelisted(p) {
     if (p === '/turnstile.html') return true;
     if (p.startsWith('/api/turnstile/')) return true;
+    // 说明：/login 与 /api/login 有意「不放行」——管理员需先过页面级验证，
+    // 再在登录表单完成第二次验证（双重验证，更防自动破解）。
     if (/\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)(\?.*)?$/i.test(p)) return true;
     if (p.startsWith('/uploads/')) return true;
     if (p === '/favicon.ico' || p === '/robots.txt') return true;

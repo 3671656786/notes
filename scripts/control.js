@@ -81,6 +81,25 @@ function pm2HasApp() {
     return r.status === 0 && /suixin-notes/.test(r.stdout || '');
 }
 
+/** 读取 pm2 中本应用的状态（name/status/pid/restarts），未托管返回 null */
+function pm2AppInfo() {
+    const r = runCapture('pm2', ['jlist']);
+    if (r.status !== 0) return null;
+    try {
+        const list = JSON.parse(r.stdout || '[]');
+        const app = list.find(a => a && a.name === 'suixin-notes');
+        if (!app || !app.pm2_env) return null;
+        return {
+            status: app.pm2_env.status,
+            pid: app.pid,
+            restarts: app.pm2_env.restart_time,
+            uptime: app.pm2_env.pm_uptime
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
 function printHelp() {
     console.log('');
     console.log(`随心云笔记 一键运维脚本  v${VERSION}`);
@@ -126,8 +145,11 @@ function findPids() {
 
 function cmdStatus() {
     console.log(`随心云笔记 v${VERSION}`);
-    if (pm2HasApp()) {
-        console.log('✅ 服务运行中（由 pm2 管理）');
+    const app = pm2AppInfo();
+    if (app) {
+        const up = app.status === 'online';
+        console.log(`${up ? '✅' : '⛔'} pm2 托管中：suixin-notes [${app.status}]` +
+            (app.pid ? ` PID ${app.pid}` : '') + ` 重启 ${app.restarts || 0} 次`);
     }
     let allUp = true;
     for (const p of PORTS) {
@@ -200,9 +222,26 @@ function startPm2() {
 function cmdStart(usePm2) {
     cmdDeps((ok) => {
         if (!ok) { process.exitCode = 1; return; }
-        if (usePm2) { startPm2(); return; }
+        // 即使没显式要求 pm2，只要该应用已被 pm2 托管（含 stopped），就走 pm2，
+        // 避免「前台进程 + pm2 进程」双开抢端口
+        if (usePm2 || (pm2Available() && pm2HasApp())) { startPm2(); return; }
         startForeground();
     });
+}
+
+/** 通过 pm2 重启（识别 pm2 托管的进程） */
+function cmdRestart() {
+    if (pm2Available() && pm2HasApp()) {
+        const r = run('pm2', ['restart', 'suixin-notes']);
+        if (r.status === 0) {
+            console.log('✅ 已通过 pm2 重启服务');
+            run('pm2', ['save'], { capture: true }); // 同步进程列表，保证开机自启
+            return;
+        }
+        console.warn('⚠️  pm2 重启失败，回退为手动重启');
+    }
+    cmdStop();
+    setTimeout(() => cmdStart(false), 800);
 }
 
 function main() {
@@ -211,16 +250,16 @@ function main() {
         case 'start': cmdStart(false); break;
         case 'start-pm2': cmdStart(true); break;
         case 'stop': cmdStop(); break;
-        case 'restart':
-            cmdStop();
-            setTimeout(() => cmdStart(false), 800);
-            break;
+        case 'restart': cmdRestart(); break;
         case 'status': cmdStatus(); break;
         case 'version':
         case '-v':
         case '--version':
             console.log(`随心云笔记 v${VERSION}`); break;
         case 'deps': cmdDeps(); break;
+        case 'turnstile-check':
+        case 'ts-check':
+            runScript('scripts/turnstile-check.js', []); break;
         case 'backup': runScript('scripts/db-snapshot.js', ['export']); break;
         case 'restore': runScript('scripts/db-snapshot.js', ['import', process.argv[3] || 'db-snapshot']); break;
         case 'maint-on': runScript('maintenance.js', ['on', ...process.argv.slice(3)]); break;

@@ -7,34 +7,86 @@ cd "$(dirname "$0")" || exit 1
 # 版本号：单一来源 package.json
 VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo "unknown")
 
+# 颜色（仅终端支持时启用）
+if [ -t 1 ] && [ "${NO_COLOR:-}" = "" ]; then
+  C_DIM=$'\033[2m'; C_B=$'\033[1m'; C_CYAN=$'\033[36m'; C_GREEN=$'\033[32m'
+  C_YELLOW=$'\033[33m'; C_RED=$'\033[31m'; C_GRAY=$'\033[90m'; C_RST=$'\033[0m'
+else
+  C_DIM=""; C_B=""; C_CYAN=""; C_GREEN=""; C_YELLOW=""; C_RED=""; C_GRAY=""; C_RST=""
+fi
+
+# 服务状态指示灯（Linux 用 ss，失败回退 /proc）
+service_state() {
+  if command -v ss >/dev/null 2>&1; then
+    if ss -ltn 2>/dev/null | grep -q ':35525'; then echo "up"; else echo "down"; fi
+  elif [ -d /proc ]; then
+    if grep -q ':8AC5' /proc/net/tcp 2>/dev/null; then echo "up"; else echo "down"; fi
+  else
+    echo "unknown"
+  fi
+}
+
+# 顶栏
+print_header() {
+  local state dot
+  state=$(service_state)
+  case "$state" in
+    up)   dot="${C_GREEN}● 运行中${C_RST}" ;;
+    down) dot="${C_RED}● 已停止${C_RST}" ;;
+    *)    dot="${C_GRAY}● 未知${C_RST}" ;;
+  esac
+  echo ""
+  echo "  ${C_CYAN}┌────────────────────────────────────────────────┐${C_RST}"
+  echo "    ${C_B}随心云笔记${C_RST} ${C_DIM}·${C_RST} ${C_B}一键运维${C_RST}"
+  echo "    ${C_GRAY}v${VERSION}${C_RST}    ${dot}"
+  echo "  ${C_CYAN}└────────────────────────────────────────────────┘${C_RST}"
+}
+
+# 菜单项：$1 数字  $2 文字  $3 说明（可选，灰色）
+item() {
+  local n="$1" text="$2" desc="${3:-}"
+  if [ -n "$desc" ]; then
+    printf "   ${C_YELLOW}%2s${C_RST})  %s  ${C_DIM}— %s${C_RST}\n" "$n" "$text" "$desc"
+  else
+    printf "   ${C_YELLOW}%2s${C_RST})  %s\n" "$n" "$text"
+  fi
+}
+
+# 分组标题
+group() {
+  printf "  ${C_DIM}── %s ──────────────────────────────${C_RST}\n" "$1"
+}
+
 while true; do
   clear 2>/dev/null || true
+  print_header
   echo ""
-  echo "  ═══════════════════════════════════════"
-  echo "     随心云笔记 - 一键运维"
-  echo "     版本 v${VERSION}"
-  echo "  ═══════════════════════════════════════"
+  group "服务控制"
+  item 1 "启动服务"   "自动安装依赖"
+  item 2 "停止服务"
+  item 3 "重启服务"
+  item 4 "查看状态"   "含版本与 WAL 检查"
   echo ""
-  echo "   1) 启动服务（自动安装依赖）"
-  echo "   2) 停止服务"
-  echo "   3) 重启服务"
-  echo "   4) 查看服务状态"
-  echo "   5) 检查/安装依赖"
-  echo "   6) 备份数据库（导出快照）"
-  echo "   7) 恢复数据库（从快照）"
-  echo "   8) 开启维护模式"
-  echo "   9) 关闭维护模式"
-  echo "  10) 在线更新代码（从 GitHub 拉取，不覆盖数据）"
-  echo "  11) 补全缺失代码文件（不覆盖已有）"
-  echo "  12) 回滚更新"
-  echo "   0) 退出"
+  group "数据与依赖"
+  item 5 "检查 / 安装依赖"
+  item 6 "备份数据库" "导出快照"
+  item 7 "恢复数据库" "从快照"
   echo ""
-  echo "  ───────────────────────────────────────"
-  echo "   PM2: pm2 start ecosystem.config.js"
-  echo "   端口: 35525（主站） / 35530（投稿站）"
-  echo "  ═══════════════════════════════════════"
+  group "站点维护"
+  item 8 "开启维护模式"
+  item 9 "关闭维护模式"
   echo ""
-  printf "请选择: "
+  group "代码更新"
+  item 10 "在线更新"   "从 GitHub 拉取，不动数据"
+  item 11 "补全缺失文件" "不覆盖已有"
+  item 12 "回滚更新"
+  echo ""
+  group "退出"
+  item 0 "退出"
+  echo ""
+  printf "  ${C_DIM}端口 35525 主站 · 35530 投稿站 ｜ suixin help 查看命令行用法${C_RST}\n"
+  echo ""
+  printf "  ${C_CYAN}➜${C_RST} ${C_B}请选择${C_RST} ${C_DIM}[0-12]${C_RST}: "
   read -r choice
   echo ""
 
@@ -84,9 +136,10 @@ while true; do
       node scripts/control.js restart
       ;;
     0) exit 0 ;;
-    *) echo "无效选择" ;;
+    *) printf "  ${C_RED}✗ 无效选择${C_RST}：%s（请输入 0-12）\n" "$choice" ;;
   esac
 
   echo ""
-  read -r -p "按回车返回菜单..." _
+  printf "  ${C_DIM}按回车返回菜单...${C_RST}"
+  read -r _
 done

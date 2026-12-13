@@ -7,6 +7,10 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="/design-responsive.css">
     <link rel="stylesheet" href="/design-tokens.css">
+    <style>
+        .ts-slot { display: flex; justify-content: center; margin: 2px 0 12px; min-height: 65px; }
+        .btn-login[disabled] { opacity: .6; cursor: not-allowed; }
+    </style>
 </head>
 <body>
     <div class="login-page">
@@ -24,6 +28,9 @@
                 <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
             </div>
             <button class="btn-login" id="loginBtn">登录</button>
+            <div class="ts-slot" id="tsSlot" style="display:none;">
+                <div id="loginTurnstile"></div>
+            </div>
             <div class="error-msg" id="errorMsg"></div>
             <a href="/" class="back-home">← 返回笔记首页</a>
         </div>
@@ -34,12 +41,81 @@
         const usernameInput = document.getElementById('username');
         const passwordInput = document.getElementById('password');
         const errorMsg = document.getElementById('errorMsg');
+        const tsSlot = document.getElementById('tsSlot');
+
+        let tsToken = '';
+        let tsEnabled = false;
+
+        // ---------- 人机验证：通过后才允许点击登录 ----------
+        function loadTurnstile() {
+            return fetch('/api/turnstile/config', { credentials: 'include' })
+                .then(r => r.json())
+                .then(cfg => {
+                    if (!cfg || !cfg.enabled || !cfg.siteKey) return; // 未启用则直接可登录
+                    tsEnabled = true;
+                    tsSlot.style.display = '';
+                    loginBtn.disabled = true;
+                    loginBtn.innerText = '请先完成人机验证';
+
+                    return new Promise((resolve) => {
+                        const s = document.createElement('script');
+                        s.src = (cfg.scriptUrl || 'https://challenges.cloudflare.com/turnstile/v0/api.js') + '?render=explicit';
+                        s.async = true; s.defer = true;
+                        s.onload = () => {
+                            let tries = 0;
+                            (function ready() {
+                                if (!window.turnstile) {
+                                    if (++tries > 100) { errorMsg.innerText = '验证组件加载超时，请刷新'; return resolve(); }
+                                    return setTimeout(ready, 150);
+                                }
+                                try {
+                                    window.turnstile.render('#loginTurnstile', {
+                                        sitekey: cfg.siteKey,
+                                        appearance: 'always',
+                                        callback: (t) => {
+                                            tsToken = t;
+                                            loginBtn.disabled = false;
+                                            loginBtn.innerText = '登录';
+                                            errorMsg.innerText = '';
+                                        },
+                                        'error-callback': (code) => {
+                                            tsToken = '';
+                                            loginBtn.disabled = true;
+                                            loginBtn.innerText = '验证不可用';
+                                            errorMsg.innerText = '人机验证加载失败' + (code ? '（' + code + '）' : '') + '，请刷新页面';
+                                        },
+                                        'expired-callback': () => {
+                                            tsToken = '';
+                                            loginBtn.disabled = true;
+                                            loginBtn.innerText = '请先完成人机验证';
+                                            errorMsg.innerText = '验证已过期，请重新验证';
+                                        }
+                                    });
+                                } catch (e) {
+                                    errorMsg.innerText = '验证组件初始化失败，请刷新';
+                                }
+                                resolve();
+                            })();
+                        };
+                        s.onerror = () => {
+                            errorMsg.innerText = '验证脚本加载失败，请检查网络后刷新';
+                            resolve();
+                        };
+                        document.head.appendChild(s);
+                    });
+                })
+                .catch(() => {});
+        }
 
         async function doLogin() {
             const username = usernameInput.value.trim();
             const password = passwordInput.value;
             if (!username || !password) {
                 errorMsg.innerText = '请输入用户名和密码';
+                return;
+            }
+            if (tsEnabled && !tsToken) {
+                errorMsg.innerText = '请先完成人机验证';
                 return;
             }
             loginBtn.disabled = true;
@@ -49,15 +125,22 @@
                 const res = await fetch('/api/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password })
+                    body: JSON.stringify({ username, password, turnstileToken: tsToken })
                 });
                 const data = await res.json();
                 if (data.success) {
                     location.href = '/admin';
                 } else {
                     errorMsg.innerText = data.message || '登录失败';
-                    loginBtn.disabled = false;
-                    loginBtn.innerText = '登录';
+                    if (data.needTurnstile) {
+                        tsToken = '';
+                        loginBtn.disabled = true;
+                        loginBtn.innerText = '请先完成人机验证';
+                        if (window.turnstile) { try { window.turnstile.reset(); } catch (e) {} }
+                    } else {
+                        loginBtn.disabled = false;
+                        loginBtn.innerText = '登录';
+                    }
                 }
             } catch (e) {
                 errorMsg.innerText = '网络错误';
@@ -70,6 +153,7 @@
         passwordInput.addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
         usernameInput.addEventListener('keypress', e => { if (e.key === 'Enter') passwordInput.focus(); });
         usernameInput.focus();
+        loadTurnstile();
     </script>
 </body>
 </html>
