@@ -13,6 +13,8 @@
     'use strict';
 
     var pending = {};       // action -> Promise（同一动作并发去重）
+    var grants = {};        // action -> 到期时间戳（本地缓存，与服务端 5 分钟对齐）
+    var GRANT_TTL = 5 * 60 * 1000;
     var overlay = null;
     var widgetId = null;
     var current = null;     // { action, resolve }
@@ -140,6 +142,33 @@
         });
     }
 
+    var serverState = null;      // { at, actions }
+    function fetchServerActions(force) {
+        if (!force && serverState && Date.now() - serverState.at < 5000) {
+            return Promise.resolve(serverState.actions);
+        }
+        return fetch('/api/turnstile/actions', { credentials: 'include' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var acts = (d && d.actions) || {};
+                serverState = { at: Date.now(), actions: acts };
+                return acts;
+            })
+            .catch(function () { return {}; });
+    }
+
+    function markGranted(action) {
+        grants[action] = Date.now() + GRANT_TTL;
+        serverState = null;   // 授权有变化，作废服务端状态缓存，避免后续动作读到旧值
+    }
+
+    function isGranted(action) {
+        var t = grants[action];
+        if (t && t > Date.now()) return true;
+        if (t) delete grants[action];
+        return false;
+    }
+
     function grant(action, token) {
         var ui = overlay;
         if (ui) ui.querySelector('#ts-msg').textContent = '验证中...';
@@ -151,7 +180,7 @@
         })
             .then(function (r) { return r.json(); })
             .then(function (d) {
-                if (d && d.success) return close(true);
+                if (d && d.success) { markGranted(action); return close(true); }
                 var ui2 = overlay;
                 if (ui2) ui2.querySelector('#ts-msg').textContent = (d && d.message) || '验证失败，请重试';
                 if (window.turnstile && widgetId) { try { window.turnstile.reset(widgetId); } catch (e) {} }
@@ -164,14 +193,25 @@
 
     /** 确保某动作已通过验证（必要时弹窗） */
     function ensure(action) {
+        if (isGranted(action)) return Promise.resolve(true);   // 本页已授权
         if (pending[action]) return pending[action];
-        pending[action] = open(action).then(function (ok) {
-            pending[action] = null;
-            return ok;
-        }, function () {
-            pending[action] = null;
-            return false;
-        });
+        pending[action] = fetchServerActions(false)
+            .then(function (acts) {
+                var left = acts && acts[action];
+                if (left && left > 0) {                 // 服务端仍有效（刷新页面后也认）
+                    grants[action] = Date.now() + left;
+                    pending[action] = null;
+                    return true;
+                }
+                return open(action).then(function (ok) {
+                    pending[action] = null;
+                    return ok;
+                });
+            })
+            .catch(function () {
+                pending[action] = null;
+                return open(action);
+            });
         return pending[action];
     }
 

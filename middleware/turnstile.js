@@ -188,10 +188,23 @@ function protectApi(app, method, pathPattern, action) {
     app[method.toLowerCase()](pathPattern, mw);
 }
 
+/** 查询当前会话已授权的动作（供前端判断是否需要再弹验证） */
+function actionsHandler(req, res) {
+    const out = {};
+    const m = (req.session && req.session.tsActions) || {};
+    const now = Date.now();
+    for (const k of Object.keys(m)) {
+        if (m[k] > now) out[k] = m[k] - now; // 剩余毫秒
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, enabled: ENABLED, actions: out });
+}
+
 function registerRoutes(app) {
     app.get('/api/turnstile/config', configHandler);
     app.post('/api/turnstile/verify', verifyHandler);
     app.post('/api/turnstile/grant', grantHandler);
+    app.get('/api/turnstile/actions', actionsHandler);
     app.get('/api/turnstile/status', statusHandler);
 }
 

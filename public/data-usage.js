@@ -197,24 +197,66 @@
         };
     }
 
-    // ===== 图片/视频等浏览器直连资源：用 Performance API 补充，每 1s 汇总一次 =====
-    var seenPerf = {};
+    // ===== 图片/视频等浏览器直连资源（<img>/<video> 不走 fetch）=====
+    // 用 Resource Timing 统计真实网络字节，缓存命中(transferSize=0)不计入，符合"实际消耗"语义
+    var seenPerf = Object.create(null);
+
+    function mediaLabel(url) {
+        if (/\/uploads\//i.test(url)) {
+            if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) return '视频';
+            if (/\.(mp3|wav|ogg|m4a)(\?|$)/i.test(url)) return '音频';
+            if (/\.(png|jpe?g|gif|webp|avif|svg|bmp)(\?|$)/i.test(url)) return '图片';
+            return '附件';
+        }
+        return '页面资源';
+    }
+
+    function perfEntryBytes(e) {
+        var u = e.name || '';
+        if (!u) return 0;
+        if (u.indexOf(location.origin) !== 0) return 0;        // 只算本站
+        if (u.indexOf('/api/') > -1) return 0;                  // fetch 已统计，避免重复
+        if (!/\/uploads\//i.test(u) &&
+            !/\.(png|jpe?g|gif|webp|avif|svg|bmp|mp4|webm|mov|m4v|mp3|wav|ogg|m4a)(\?|$)/i.test(u)) return 0;
+        // transferSize 为 0 表示命中缓存/304，本次没有实际下载字节
+        return e.transferSize || 0;
+    }
+
+    function ingestPerfEntries(entries) {
+        var groups = {};
+        for (var i = 0; i < entries.length; i++) {
+            var e = entries[i];
+            var key = (e.name || '') + '@' + (e.startTime || 0);
+            if (seenPerf[key]) continue;
+            seenPerf[key] = 1;
+            var size = perfEntryBytes(e);
+            if (size > 0) {
+                var lb = mediaLabel(e.name);
+                groups[lb] = (groups[lb] || 0) + size;
+            }
+        }
+        Object.keys(groups).forEach(function (k) { addBytes(groups[k], k); });
+    }
+
+    /** 全量扫一遍（用于初始化时补上「组件加载完成前已下载」的图片/视频） */
     function collectPerformance() {
         try {
-            var entries = performance.getEntriesByType('resource') || [];
-            var batch = 0;
-            entries.forEach(function (e) {
-                var key = e.name + '@' + e.responseEnd;
-                if (seenPerf[key]) return;
-                seenPerf[key] = 1;
-                if (e.name.indexOf('/api/') > -1) return; // fetch 已统计，避免重复
-                var size = e.transferSize || e.encodedBodySize || 0;
-                if (size > 0) batch += size;
-            });
-            if (batch > 0) addBytes(batch, '页面资源');
-        } catch (e) {}
+            ingestPerfEntries(performance.getEntriesByType('resource') || []);
+        } catch (e) { /* 不支持则忽略 */ }
     }
-    setInterval(collectPerformance, 1000);
+
+    // 实时观察：图片/视频陆续加载时立刻计入（buffered 补历史）
+    try {
+        if (window.PerformanceObserver) {
+            var po = new PerformanceObserver(function (list) {
+                try { ingestPerfEntries(list.getEntries() || []); } catch (e) {}
+            });
+            po.observe({ type: 'resource', buffered: true });
+        }
+    } catch (e) { /* 老浏览器降级为轮询 */ }
+
+    // 兜底轮询（部分浏览器 observer 对 video range 请求上报不全）
+    setInterval(collectPerformance, 2000);
 
     // ===== 页面初始化：重置并开始流式刷新 =====
     function init() {
@@ -222,8 +264,11 @@
         state.target = 0;
         state.display = 0;
         state.items = [];
+        seenPerf = Object.create(null);
         render(true);
         startTicker();
+        // 立即补扫：把初始化前已下载的图片/视频补进来
+        collectPerformance();
         setTimeout(collectPerformance, 800);
     }
 

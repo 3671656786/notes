@@ -83,7 +83,18 @@ turnstile.registerRoutes(app);
 app.use(turnstile.globalGuard);
 
 // 静态资源（关闭默认 index，使首页走带人机验证的路由）
-app.use(express.static('public', { index: false }));
+app.use(express.static('public', {
+    index: false,
+    etag: true,
+    lastModified: true,
+    setHeaders: (res, filePath) => {
+        // 应用自身的 js/css 必须「每次校验」：避免升级后浏览器/反代还在用旧脚本，
+        // 导致「验证逻辑不生效」。ETag 命中时只回 304，几乎不耗流量。
+        if (/\.(js|css)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+        }
+    }
+}));
 
 // ===== 主库上传目录静态服务 =====
 const UPLOADS_NOTES_DIR_SERVER = process.env.UPLOADS_NOTES_DIR

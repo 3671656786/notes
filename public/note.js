@@ -576,23 +576,17 @@ window.submitCode = async function() {
         document.getElementById('codeError').innerText = '请输入提取码';
         return;
     }
+    // 先完成人机验证，再发起下载请求（避免"请求已返回后才弹验证"）
+    if (window.TSAction && !(await TSAction.ensure('download'))) {
+        document.getElementById('codeError').innerText = '已取消验证';
+        return;
+    }
     try {
-        let res = await fetch('/api/attachments/' + currentAttachmentId + '/download', {
+        const res = await fetch('/api/attachments/' + currentAttachmentId + '/download', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ code })
         });
-        if (res.status === 403 && window.TSAction) {
-            const j = await res.clone().json().catch(() => ({}));
-            if (j && j.needTurnstile) {
-                if (!(await TSAction.ensure('download'))) return;
-                res = await fetch('/api/attachments/' + currentAttachmentId + '/download', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ code })
-                });
-            }
-        }
         if (res.ok) {
             const blob = await res.blob();
             const url = URL.createObjectURL(blob);
