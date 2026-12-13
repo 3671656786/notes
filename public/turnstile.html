@@ -6,43 +6,63 @@
     <title>安全验证 - 随心云笔记</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --paper-0: #fffdfa;
+            --paper-50: #faf7f1;
+            --paper-100: #f3eee4;
+            --paper-200: #e6dfd2;
+            --paper-400: #a89f8e;
+            --paper-600: #6b6355;
+            --paper-800: #2f2b25;
+            --forest-600: #2f6b52;
+            --forest-700: #24523f;
+            --forest-800: #1b3d2f;
+            --danger: #b3261e;
+        }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
             min-height: 100vh; display: flex; align-items: center; justify-content: center;
-            background: linear-gradient(135deg, #16382f 0%, #0e241e 100%); padding: 20px; color: #fff;
+            background:
+                radial-gradient(1200px 600px at 50% -10%, #eef6f1 0%, transparent 60%),
+                var(--paper-50);
+            padding: 20px; color: var(--paper-800);
         }
         .card {
-            background: rgba(255,255,255,.12); backdrop-filter: blur(10px);
-            border-radius: 20px; padding: 40px 34px; max-width: 420px; width: 100%;
-            box-shadow: 0 20px 60px rgba(0,0,0,.25); text-align: center;
+            background: var(--paper-0); border: 1px solid var(--paper-200);
+            border-radius: 18px; padding: 40px 34px; max-width: 440px; width: 100%;
+            box-shadow: 0 1px 2px rgba(31,27,22,.04), 0 12px 32px -8px rgba(31,27,22,.12);
+            text-align: center;
         }
-        .icon { font-size: 54px; margin-bottom: 12px; }
-        h1 { font-size: 22px; margin-bottom: 10px; }
-        p { font-size: 14px; opacity: .9; line-height: 1.7; margin-bottom: 20px; }
-        .widget-box { display: flex; justify-content: center; margin: 8px 0 16px; min-height: 65px; }
-        .msg { font-size: 13px; min-height: 20px; opacity: .9; }
-        .msg.error { color: #ffd0d0; }
-        .msg.ok { color: #d4ffdf; }
-        .hint { margin-top: 16px; font-size: 12px; opacity: .65; }
+        .icon {
+            width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 28px;
+            background: #eaf4ee; color: var(--forest-600);
+        }
+        h1 { font-size: 21px; margin-bottom: 10px; color: var(--forest-800); letter-spacing: .5px; }
+        p { font-size: 14px; color: var(--paper-600); line-height: 1.75; margin-bottom: 22px; }
+        .widget-box { display: flex; justify-content: center; margin: 6px 0 14px; min-height: 65px; }
+        .msg { font-size: 13px; min-height: 20px; color: var(--paper-600); line-height: 1.6; }
+        .msg.error { color: var(--danger); }
+        .msg.ok { color: var(--forest-600); }
+        .hint { margin-top: 18px; font-size: 12px; color: var(--paper-400); line-height: 1.6; }
         .retry-btn {
-            margin-top: 14px; padding: 8px 18px; border: 1px solid rgba(255,255,255,.45);
-            background: rgba(255,255,255,.14); color: #fff; border-radius: 8px;
-            font-size: 13px; cursor: pointer;
+            margin-top: 14px; padding: 8px 18px; border: 1px solid var(--forest-600);
+            background: var(--forest-600); color: #fff; border-radius: 9px;
+            font-size: 13px; cursor: pointer; transition: background .15s;
         }
-        .retry-btn:hover { background: rgba(255,255,255,.24); }
-        .diag { margin-top: 10px; font-size: 11px; opacity: .5; line-height: 1.5; word-break: break-all; }
+        .retry-btn:hover { background: var(--forest-700); }
+        .diag { margin-top: 10px; font-size: 11px; color: var(--paper-400); line-height: 1.6; word-break: break-all; }
         .spin {
-            display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4);
-            border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite;
-            vertical-align: middle; margin-right: 6px;
+            display: inline-block; width: 15px; height: 15px; border: 2px solid var(--paper-200);
+            border-top-color: var(--forest-600); border-radius: 50%; animation: spin .8s linear infinite;
+            vertical-align: -2px; margin-right: 6px;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
     <div class="card">
-        <div class="icon">🛡️</div>
-        <h1>安全验证</h1>
+        <div class="icon">🛡️</div>        <h1>安全验证</h1>
         <p>为保护站点免受自动脚本抓取，请完成一次人机验证。<br>验证通过后 12 小时内无需重复操作。</p>
 
         <div class="widget-box" id="widgetBox">
@@ -182,6 +202,16 @@
             }
         }
 
+        // 服务端校验失败原因（Cloudflare siteverify 返回的 error-codes）
+        function explainVerifyCode(codes) {
+            var c = (codes || '').toLowerCase();
+            if (c.indexOf('invalid-input-secret') !== -1) return '服务器密钥配置错误（Secret 与 Site Key 不匹配），请联系管理员更新 .env';
+            if (c.indexOf('invalid-input-response') !== -1) return '验证信息已失效，请重新验证';
+            if (c.indexOf('timeout-or-duplicate') !== -1) return '验证已使用或超时，请重新验证';
+            if (c.indexOf('bad-request') !== -1) return '验证请求异常，请刷新重试';
+            return '请重试';
+        }
+
         async function onSuccess(token) {
             setMsg('验证中...');
             try {
@@ -196,8 +226,10 @@
                     setMsg('验证通过，正在跳转...', 'ok');
                     location.replace(target);
                 } else {
-                    setMsg('验证失败：' + (data.message || '请重试'), 'error');
-                    if (window.turnstile) window.turnstile.reset();
+                    var codes = (data.codes || []).join(',');
+                    setMsg('验证失败：' + explainVerifyCode(codes) + (codes ? '（' + codes + '）' : ''), 'error');
+                    if (retryBtn) retryBtn.style.display = '';
+                    if (window.turnstile) { try { window.turnstile.reset(); } catch (e) {} }
                 }
             } catch (e) {
                 setMsg('网络错误，请重试', 'error');

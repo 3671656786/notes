@@ -503,7 +503,7 @@ curl http://127.0.0.1:35530/api/submission/diag-ip
 |---|---|---|
 | 验证框**完全空白**、无任何提示 | 前端 `turnstile.render()` 参数非法（v1.0.6 已修复 `appearance:'auto'` → `'always'`）| 升级到 ≥ v1.0.6 |
 | 框内显示「无法连接此网站 / 故障排除」，错误码 **110200** | **域名未在该 widget 的主机名管理里授权** | 见下方步骤 |
-| 组件通过但页面仍进不去 | `.env` 的 `TURNSTILE_SECRET_KEY` 与组件不匹配 | 从控制台重新复制 Secret |
+| 组件通过但页面仍提示「验证失败：人机验证失败」 | `.env` 的 `TURNSTILE_SECRET_KEY` 与组件不匹配（Cloudflare 返回 `invalid-input-secret`）| 用控制台**复制按钮**重取 Secret（别手抄，`I/l/1`、`O/0` 易错）|
 | 一直要求验证 | 验证 cookie 过期（12 小时）| 重新验证即可 |
 
 **添加域名（110200 的修复）**：

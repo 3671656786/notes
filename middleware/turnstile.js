@@ -93,6 +93,8 @@ async function verifyHandler(req, res) {
     const token = (req.body && req.body.token) || (req.query && req.query.token);
     const result = await verifyToken(token, req);
     if (!result.success) {
+        if (result.codes) console.warn('[Turnstile] 校验失败:', JSON.stringify(result.codes));
+        else if (result.error) console.warn('[Turnstile] 校验异常:', result.error);
         return res.status(400).json({ success: false, message: '人机验证失败，请重试', codes: result.codes || [] });
     }
     if (!req.session) return res.status(500).json({ success: false, message: '会话不可用' });
