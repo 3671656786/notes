@@ -1,0 +1,44 @@
+{
+  "source": "token",
+  "tokenFile": ".workbuddy/GitHub/GitHub.json",
+  "repo": "git@github.com:3671656786/notes.git",
+  "repoHttps": "https://github.com/3671656786/notes.git",
+  "proxyPrefix": "https://gh-proxy.com/",
+  "branch": "main",
+  "codeDirs": [
+    "public",
+    "db",
+    "routes",
+    "middleware",
+    "services",
+    "utils",
+    "scripts"
+  ],
+  "codeFiles": [
+    "server.js",
+    "submit-site.js",
+    "server-pm2.js",
+    "ecosystem.config.js",
+    "maintenance.js",
+    "nginx-sites-example.conf",
+    "package.json"
+  ],
+  "protectedPatterns": [
+    "*.db",
+    "*.db-wal",
+    "*.db-shm",
+    ".env",
+    "maintenance.json",
+    "uploads",
+    "logs",
+    "db-snapshot",
+    "node_modules",
+    ".git",
+    ".workbuddy",
+    "onekey.bat",
+    "onekey.sh",
+    "star.bat",
+    "update-config.json",
+    ".update-backup"
+  ]
+}

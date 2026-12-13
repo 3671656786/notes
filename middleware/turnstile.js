@@ -1,0 +1,205 @@
+// middleware/turnstile.js
+// Cloudflare Turnstile 人机验证（防代理下载 / 自动脚本偷文件）
+//
+// - .env 中 TURNSTILE_SITE_KEY 与 TURNSTILE_SECRET_KEY 都填写才启用，否则完全关闭
+// - 支持两种交互模式：无感自动通过（managed）、风险较高时要求点击（interactive），
+//   由 Cloudflare 按风险自动决定，前端 widget 原生兼容
+// - 验证成功后写入 session，TTL 内不再重复验证
+
+const path = require('path');
+const fs = require('fs');
+const { isLocalDirect } = require('../utils/ip');
+
+// 本地 127.0.0.1 / localhost 直连可跳过验证（默认开启，便于本地调试）
+const SKIP_LOCAL = String(process.env.TURNSTILE_SKIP_LOCAL || '1').trim() !== '0';
+
+const SITE_KEY = String(process.env.TURNSTILE_SITE_KEY || '').trim();
+const SECRET_KEY = String(process.env.TURNSTILE_SECRET_KEY || '').trim();
+const ENABLED = !!(SITE_KEY && SECRET_KEY);
+
+// 区域：Turnstile 控制台创建组件时需选 China 或 Rest of World，两者端点不同
+const REGION = String(process.env.TURNSTILE_REGION || 'global').trim().toLowerCase();
+const IS_CN = REGION === 'cn' || REGION === 'china';
+const CF_HOST = IS_CN ? 'china.challenges.cloudflare.com' : 'challenges.cloudflare.com';
+const VERIFY_URL = `https://${CF_HOST}/turnstile/v0/siteverify`;
+const SCRIPT_URL = `https://${CF_HOST}/turnstile/v0/api.js`;
+const SESSION_TTL = 12 * 60 * 60 * 1000; // 验证有效期 12 小时
+
+if (ENABLED) {
+    console.log(`🛡️  Cloudflare Turnstile 人机验证已启用 (区域: ${IS_CN ? 'China' : '全球'})`);
+} else {
+    console.log('ℹ️  Cloudflare Turnstile 未配置密钥，人机验证已关闭');
+}
+
+/** 向 Cloudflare 校验 token */
+async function verifyToken(token, req) {
+    if (!token) return { success: false, error: 'missing-token' };
+    try {
+        const body = new URLSearchParams({
+            secret: SECRET_KEY,
+            response: token
+        });
+        // 可选：把客户端 IP 一并提交，Cloudflare 可据此做风险判断
+        const { getClientIp } = require('../utils/ip');
+        const ip = getClientIp(req);
+        if (ip && ip !== 'unknown') body.append('remoteip', ip);
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        let data;
+        try {
+            const res = await fetch(VERIFY_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body.toString(),
+                signal: controller.signal
+            });
+            data = await res.json();
+        } finally {
+            clearTimeout(timer);
+        }
+        return { success: !!(data && data.success), codes: data && data['error-codes'] };
+    } catch (e) {
+        console.error('[Turnstile] 校验请求失败:', e.message);
+        return { success: false, error: e.message };
+    }
+}
+
+/** 判断当前会话是否已通过验证 */
+function isVerified(req) {
+    if (!ENABLED) return true;
+    const v = req.session && req.session.turnstileVerified;
+    if (!v) return false;
+    if (v.expiresAt && Date.now() > v.expiresAt) {
+        if (req.session) req.session.turnstileVerified = null;
+        return false;
+    }
+    return true;
+}
+
+// ===== 路由：无需鉴权 =====
+function configHandler(req, res) {
+    res.json({
+        success: true,
+        enabled: ENABLED,
+        siteKey: ENABLED ? SITE_KEY : null,
+        scriptUrl: SCRIPT_URL,
+        region: IS_CN ? 'cn' : 'global'
+    });
+}
+
+async function verifyHandler(req, res) {
+    if (!ENABLED) return res.json({ success: true, enabled: false });
+    const token = (req.body && req.body.token) || (req.query && req.query.token);
+    const result = await verifyToken(token, req);
+    if (!result.success) {
+        return res.status(400).json({ success: false, message: '人机验证失败，请重试', codes: result.codes || [] });
+    }
+    if (!req.session) return res.status(500).json({ success: false, message: '会话不可用' });
+    req.session.turnstileVerified = { at: Date.now(), expiresAt: Date.now() + SESSION_TTL };
+    return res.json({ success: true });
+}
+
+function statusHandler(req, res) {
+    res.json({ success: true, enabled: ENABLED, verified: isVerified(req) });
+}
+
+// ===== 守卫中间件：首页及下载等接口需要验证 =====
+
+/** 页面守卫：未验证时返回验证页面 */
+function pageGuard(req, res, next) {
+    if (!ENABLED || isVerified(req)) return next();
+    if (SKIP_LOCAL && isLocalDirect(req)) return next();
+    // 验证接口与静态资源放行，避免死循环
+    const p = req.path;
+    if (p === '/turnstile.html' || p.startsWith('/api/turnstile/')) return next();
+    res.sendFile(path.join(__dirname, '..', 'public', 'turnstile.html'));
+}
+
+/**
+ * 接口守卫：用于下载/预览等敏感接口。
+ * 未验证返回 403 + needVerify，前端可据此引导用户完成验证。
+ */
+function apiGuard(req, res, next) {
+    if (!ENABLED || isVerified(req)) return next();
+    if (SKIP_LOCAL && isLocalDirect(req)) return next();
+    return res.status(403).json({
+        success: false,
+        needVerify: true,
+        message: '请先完成人机验证'
+    });
+}
+
+function registerRoutes(app) {
+    app.get('/api/turnstile/config', configHandler);
+    app.post('/api/turnstile/verify', verifyHandler);
+    app.get('/api/turnstile/status', statusHandler);
+}
+
+// ===== 全局守卫：统一拦截「页面」与「内容接口」，防止绕过 =====
+// 放行：验证页、验证接口、静态资源（css/js/图片等）、上传目录文件
+function isWhitelisted(p) {
+    if (p === '/turnstile.html') return true;
+    if (p.startsWith('/api/turnstile/')) return true;
+    if (/\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)(\?.*)?$/i.test(p)) return true;
+    if (p.startsWith('/uploads/')) return true;
+    if (p === '/favicon.ico' || p === '/robots.txt') return true;
+    return false;
+}
+
+// 需要拦截的内容接口（防脚本批量偷笔记/附件）
+function isProtectedApi(p) {
+    return /^\/api\/notes(\/|$)/.test(p) ||
+           /^\/api\/folders(\/|$)/.test(p) ||
+           /^\/api\/attachments(\/|$)/.test(p) ||
+           /^\/api\/codes(\/|$)/.test(p) ||
+           /^\/api\/stats(\/|$)/.test(p);
+}
+
+function isHtmlPage(p) {
+    if (p === '/' || p === '') return true;
+    if (/^\/note\//.test(p) || p === '/admin' || p === '/login' || p === '/submit') return true;
+    // 直接访问 .html 静态页面
+    if (/\.html$/i.test(p)) return true;
+    return false;
+}
+
+/**
+ * 全局守卫（放在静态资源与 API 路由之前）。
+ * - 页面请求：未验证返回验证页
+ * - 内容 API：未验证返回 403 + needVerify
+ */
+function globalGuard(req, res, next) {
+    if (!ENABLED || isVerified(req)) return next();
+    // 本地直连跳过验证（Nginx 反代的公网请求不会被误判）
+    if (SKIP_LOCAL && isLocalDirect(req)) return next();
+    const p = req.path;
+    if (isWhitelisted(p)) return next();
+
+    if (isProtectedApi(p) || p.startsWith('/api/')) {
+        return res.status(403).json({
+            success: false,
+            needVerify: true,
+            message: '请先完成人机验证'
+        });
+    }
+
+    if (isHtmlPage(p)) {
+        return res.sendFile(path.join(__dirname, '..', 'public', 'turnstile.html'));
+    }
+
+    return next();
+}
+
+module.exports = {
+    ENABLED,
+    SITE_KEY,
+    SCRIPT_URL,
+    IS_CN,
+    registerRoutes,
+    globalGuard,
+    pageGuard,
+    apiGuard,
+    isVerified,
+    verifyToken
+};

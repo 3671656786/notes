@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>笔记 - 随心云笔记</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/design-responsive.css">
+    <link rel="stylesheet" href="/design-tokens.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="brand">
+            <div class="logo">📝</div>
+            <span class="brand-text">随心云笔记</span>
+        </a>
+        <div class="actions">
+            <a href="/" class="btn-back" title="返回笔记列表">← 返回列表</a>
+            <button type="button" class="btn-query" onclick="openQueryCodeModal()" title="查询提取码状态">🔍 查询提取码</button>
+            <a href="/admin" class="btn-primary">管理面板</a>
+        </div>
+    </nav>
+
+    <div id="noteContainer" class="note-detail">
+        <div class="empty-state">加载中...</div>
+    </div>
+
+    <!-- 提取码弹窗 -->
+    <div id="codeModal" class="modal-overlay">
+        <div class="modal">
+            <h3>🔐 需要提取码</h3>
+            <p>下载附件需要输入有效的提取码，每个提取码可使用指定次数。</p>
+            <input type="text" id="codeInput" placeholder="请输入提取码" autocomplete="off" maxlength="32">
+            <div id="codeError" class="error-msg"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeCodeModal()">取消</button>
+                <button class="btn-confirm" onclick="submitCode()">下载</button>
+            </div>
+            <div class="modal-query-link">
+                <a href="javascript:void(0)"
+                   onclick="openQueryCodeModal(document.getElementById('codeInput').value);closeCodeModal();">
+                    🔍 查询此提取码状态
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查询提取码弹窗 -->
+    <div id="queryCodeModal" class="modal-overlay">
+        <div class="modal">
+            <h3>🔍 查询提取码</h3>
+            <p>输入提取码查看剩余次数和有效期</p>
+            <input type="text" id="queryCodeInput" placeholder="请输入提取码" autocomplete="off" maxlength="32">
+            <div id="queryCodeResult"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeQueryCodeModal()">关闭</button>
+                <button class="btn-confirm" onclick="submitQueryCode()">查询</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 应用内预览弹窗（防下载 + 多重退出方式） -->
+    <div id="previewModal" class="preview-modal-overlay">
+        <div class="preview-modal-content" id="previewModalContent">
+            <!-- 右上角关闭按钮（大号 + 文字） -->
+            <button class="preview-modal-close-top" onclick="closePreviewModal()" title="关闭 (ESC)">
+                <span class="close-icon">✕</span>
+                <span class="close-text">关闭</span>
+            </button>
+
+            <!-- 顶部标题栏 -->
+            <div class="preview-modal-header">
+                <span class="preview-modal-title" id="previewModalTitle">预览</span>
+            </div>
+
+            <!-- 媒体区 -->
+            <div class="preview-modal-body" id="previewModalBody"></div>
+
+            <!-- 底部提示 + 关闭 -->
+            <div class="preview-modal-footer">
+                <div class="preview-hint">
+                    💡 点击空白处、按 ESC、双击图片 均可关闭
+                </div>
+                <button class="preview-modal-close-bottom" onclick="closePreviewModal()">
+                    ✕ 关闭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/data-usage.js"></script>
+    <script src="/codes-query.js"></script>
+    <script src="/note.js"></script>
+</body>
+</html>

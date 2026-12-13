@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>随心云笔记</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/design-responsive.css">
+    <link rel="stylesheet" href="/design-tokens.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📝</text></svg>">
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="brand">
+            <div class="logo">📝</div>
+            <span class="brand-text">随心云笔记</span>
+        </a>
+        <div class="actions">
+            <button type="button" class="btn-query" onclick="openQueryCodeModal()" title="查询提取码状态">
+                <span class="btn-icon">🔍</span><span class="btn-label">查询提取码</span>
+            </button>
+            <a href="/admin" class="btn-primary">
+                <span class="btn-icon">⚙️</span><span class="btn-label">管理面板</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- 访问统计条：桌面完整展示，手机折叠为一行可展开 -->
+    <div class="stats-bar-wrap">
+        <div class="stats-bar" id="statsBar">
+            <button type="button" class="stats-bar-toggle" id="statsToggle"
+                    onclick="toggleStats()" aria-expanded="false" aria-controls="statsBarItems">
+                <span class="stats-bar-title">
+                    <span class="stats-bar-icon">📊</span>
+                    <span>访问统计</span>
+                </span>
+                <span class="stats-bar-summary" id="statsSummary">—</span>
+                <span class="stats-bar-chevron" id="statsChevron" aria-hidden="true"></span>
+            </button>
+            <div class="stats-bar-items" id="statsBarItems">
+                <div class="stats-bar-item">
+                    <div class="stats-bar-label">今日</div>
+                    <div class="stats-bar-value">—</div>
+                </div>
+                <div class="stats-bar-item">
+                    <div class="stats-bar-label">7 天</div>
+                    <div class="stats-bar-value">—</div>
+                </div>
+                <div class="stats-bar-item">
+                    <div class="stats-bar-label">14 天</div>
+                    <div class="stats-bar-value">—</div>
+                </div>
+                <div class="stats-bar-item">
+                    <div class="stats-bar-label">30 天</div>
+                    <div class="stats-bar-value">—</div>
+                </div>
+                <div class="stats-bar-item stats-bar-item-total">
+                    <div class="stats-bar-label">总计</div>
+                    <div class="stats-bar-value">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 置顶（紧凑横滑胶囊） ============ -->
+    <section class="pinned-section-wrap" id="pinnedSection" style="display:none;">
+        <div class="pinned-section-header">
+            <h2>
+                <span class="section-icon">📌</span>
+                <span>置顶</span>
+            </h2>
+            <span class="section-count" id="pinnedCount"></span>
+        </div>
+        <div class="pinned-scroll-wrap" id="pinnedScrollWrap">
+            <div class="pinned-scroll-track" id="pinnedGrid"></div>
+        </div>
+    </section>
+
+    <!-- ============ 最近更新（横滑卡片） ============ -->
+    <section class="recent-section-wrap" id="recentSection" style="display:none;">
+        <div class="recent-section-header">
+            <h2>
+                <span class="section-icon">🆕</span>
+                <span>最近更新</span>
+                <span class="section-hint">（3 天内）</span>
+            </h2>
+            <div class="recent-header-right">
+                <span class="section-count" id="recentCount"></span>
+                <div class="recent-scroll-btns" id="recentScrollBtns">
+                    <button type="button" class="scroll-btn" onclick="scrollRecent(-1)" title="向左滑动">‹</button>
+                    <button type="button" class="scroll-btn" onclick="scrollRecent(1)" title="向右滑动">›</button>
+                </div>
+            </div>
+        </div>
+        <div class="recent-scroll-wrap" id="recentScrollWrap">
+            <div class="recent-scroll-track" id="recentGrid"></div>
+        </div>
+    </section>
+
+    <!-- 主体布局 -->
+    <div class="container">
+        <aside class="sidebar">
+            <div class="folder-tree">
+                <h3>
+                    <span class="folder-tree-icon">📂</span>
+                    <span>文件夹</span>
+                </h3>
+                <ul id="folderList" class="folder-tree-list"></ul>
+            </div>
+        </aside>
+
+        <main class="main">
+            <section class="notes-section">
+                <div class="notes-header">
+                    <h2 id="currentFolderTitle">
+                        <span class="section-icon">📚</span>
+                        全部笔记
+                    </h2>
+                    <span class="section-count" id="allCount"></span>
+                </div>
+                <div id="notesGrid" class="notes-grid">
+                    <div class="empty-state">加载中...</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 查询提取码弹窗 -->
+    <div id="queryCodeModal" class="modal-overlay">
+        <div class="modal">
+            <h3>🔍 查询提取码</h3>
+            <p>输入提取码查看剩余次数和有效期</p>
+            <input type="text" id="queryCodeInput" placeholder="请输入提取码" autocomplete="off" maxlength="32">
+            <div id="queryCodeResult"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeQueryCodeModal()">关闭</button>
+                <button class="btn-confirm" onclick="submitQueryCode()">查询</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/data-usage.js"></script>
+    <script src="/codes-query.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

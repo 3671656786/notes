@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>投稿 - 随心云笔记</title>
+    <link rel="stylesheet" href="/submit.css">
+    <link rel="stylesheet" href="/design-responsive.css">
+    <link rel="stylesheet" href="/design-tokens.css">
+    <link rel="stylesheet" href="/submit-enhance.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+<header class="submit-header">
+    <div class="submit-header-inner">
+        <div class="submit-brand">
+            <span class="submit-brand-icon">✍️</span>
+            <span>随心云笔记 · 投稿</span>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="submit-query-btn" id="openQueryStatusBtn">
+                📋 查询审核状态
+            </button>
+            <button type="button" class="submit-query-btn" id="openQueryCodeBtn">
+                🔍 查询投稿码
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="submit-main">
+
+    <!-- 第一步：验证投稿码 -->
+    <section class="submit-step" id="stepVerify">
+        <div class="step-card">
+            <h2 class="step-title">输入投稿码</h2>
+            <p class="step-desc">请输入管理员提供的投稿码以开始投稿</p>
+            <input type="text" id="verifyCodeInput" class="step-input" placeholder="请输入投稿码" maxlength="64" autocomplete="off">
+            <button type="button" class="step-btn" id="verifyBtn">验证并进入</button>
+            <div class="step-error" id="verifyError"></div>
+        </div>
+    </section>
+
+    <!-- 第二步：投稿表单 -->
+    <section class="submit-step" id="stepForm" style="display:none;">
+        <div class="editing-banner" id="editingBanner" style="display:none;">
+            <span class="editing-banner-icon">✏️</span>
+            <span class="editing-banner-text">正在修改投稿 <strong id="editingId">#0</strong></span>
+            <button type="button" class="editing-banner-cancel" id="cancelEditBtn">取消修改</button>
+        </div>
+
+        <div class="form-card">
+            <div class="form-header">
+                <h2 id="formTitle">✍️ 撰写投稿</h2>
+                <button type="button" class="form-logout-btn" id="logoutBtn">退出</button>
+            </div>
+
+            <div class="form-group">
+                <label>标题 <span class="required">*</span></label>
+                <input type="text" id="subTitle" class="form-input" placeholder="请输入标题" maxlength="200" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label>内容（Markdown）</label>
+                <div class="md-editor">
+                    <div class="md-toolbar" id="mdToolbar">
+                        <button type="button" data-cmd="bold" title="加粗"><b>B</b></button>
+                        <button type="button" data-cmd="italic" title="斜体"><i>I</i></button>
+                        <button type="button" data-cmd="strike" title="删除线"><s>S</s></button>
+                        <span class="md-toolbar-sep"></span>
+                        <button type="button" data-cmd="heading" title="标题">H</button>
+                        <button type="button" data-cmd="quote" title="引用">❝</button>
+                        <button type="button" data-cmd="ul" title="无序列表">•</button>
+                        <button type="button" data-cmd="ol" title="有序列表">1.</button>
+                        <span class="md-toolbar-sep"></span>
+                        <button type="button" data-cmd="link" title="链接">🔗</button>
+                        <button type="button" data-cmd="image" title="图片">🖼️</button>
+                        <button type="button" data-cmd="code" title="代码块">&lt;/&gt;</button>
+                        <button type="button" data-cmd="hr" title="分割线">—</button>
+                        <span class="md-toolbar-sep"></span>
+                        <button type="button" data-cmd="preview" title="切换预览" class="md-preview-btn">👁️ 预览</button>
+                    </div>
+                    <textarea id="subContent" class="md-textarea" placeholder="支持 Markdown 语法...&#10;&#10;💡 可拖拽或粘贴图片/视频，自动上传"></textarea>
+                    <div id="mdPreview" class="md-preview-panel" style="display:none;"></div>
+                </div>
+                <div class="md-status-bar">
+                    <span id="wordCount" class="md-word-count">0 字 · 0 行</span>
+                    <span class="md-hint">💡 支持拖拽/粘贴上传图片视频</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>附件（可选）</label>
+                <label for="subAttachmentInput" class="attachment-drop-zone" id="attachmentDropZone">
+                    <span>📎 点击选择文件，或拖拽到此处</span>
+                    <input type="file" id="subAttachmentInput" multiple>
+                </label>
+                <div class="attachment-hint">支持图片、视频、PDF，单个最大 100MB</div>
+                <div id="attachmentPreview" class="attachment-preview"></div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group half">
+                    <label>署名（可选）</label>
+                    <input type="text" id="subName" class="form-input" placeholder="您的名字" maxlength="100">
+                </div>
+                <div class="form-group half">
+                    <label>联系方式（可选）</label>
+                    <input type="text" id="subContact" class="form-input" placeholder="微信/邮箱等" maxlength="200">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-submit" id="submitBtn">📤 提交投稿</button>
+            </div>
+
+            <div class="form-error" id="submitError"></div>
+        </div>
+
+        <div class="my-submissions-card" id="mySubmissionsCard" style="display:none;">
+            <h3>📋 我的投稿记录</h3>
+            <div id="mySubmissionsList"></div>
+        </div>
+    </section>
+
+    <!-- 第三步：成功 -->
+    <section class="submit-step" id="stepSuccess" style="display:none;">
+        <div class="success-card">
+            <div class="success-icon">✅</div>
+            <h2 id="successTitle">投稿成功！</h2>
+            <p class="success-desc" id="successDesc">您的投稿已提交，等待管理员审核。</p>
+            <p class="success-id">投稿编号：<strong id="successId">#0</strong></p>
+
+            <!-- 查询码展示 -->
+            <div class="query-token-box" id="queryTokenBox">
+                <div class="query-token-label">🔑 查询码（请妥善保存）</div>
+                <div class="query-token-value" id="successQueryToken">----</div>
+                <div class="query-token-hint">
+                    用此码可在"查询审核状态"页面随时查看进度
+                </div>
+                <button type="button" class="query-token-copy" id="copyTokenBtn">📋 复制查询码</button>
+            </div>
+
+            <div class="success-actions">
+                <button type="button" class="btn-secondary" id="continueBtn">继续投稿</button>
+                <button type="button" class="btn-secondary" id="viewMyBtn">查看我的投稿</button>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- 查询投稿码弹窗 -->
+<div class="modal-overlay" id="queryModal">
+    <div class="modal-box">
+        <h3>🔍 查询投稿码</h3>
+        <p>输入投稿码查看状态（剩余次数、有效期）</p>
+        <input type="text" id="queryCodeInput" placeholder="请输入投稿码" maxlength="64" autocomplete="off">
+        <div id="queryResult"></div>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" id="closeQueryBtn">关闭</button>
+            <button type="button" class="btn-confirm" id="submitQueryBtn">查询</button>
+        </div>
+    </div>
+</div>
+
+<!-- 查询审核状态弹窗 -->
+<div class="modal-overlay" id="queryStatusModal">
+    <div class="modal-box modal-box-wide">
+        <h3>📋 查询审核状态</h3>
+        <p>输入提交时获得的查询码（格式：XXXX-XXXX-XXXX）</p>
+        <input type="text" id="queryStatusInput" placeholder="XXXX-XXXX-XXXX" maxlength="32" autocomplete="off" style="letter-spacing:2px;text-transform:uppercase;">
+        <div id="queryStatusResult"></div>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" id="closeQueryStatusBtn">关闭</button>
+            <button type="button" class="btn-confirm" id="submitQueryStatusBtn">查询</button>
+        </div>
+    </div>
+</div>
+
+<footer class="submit-footer">
+    <span>© 随心云笔记</span>
+</footer>
+
+<script src="/editor.js"></script>
+<script src="/submit.js"></script>
+<script src="/submit-enhance.js"></script>
+</body>
+</html>

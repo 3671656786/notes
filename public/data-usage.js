@@ -1,0 +1,235 @@
+// public/data-usage.js
+// 普通用户查看笔记时，显示本次操作消耗的数据量
+// - 后端在响应头 X-Response-Bytes 返回本次响应实际字节数
+// - 前端拦截 fetch，统计「当前这一次进入界面」的流量（不跨界面累计）
+// - 数字以流式动画平滑增长，每 1 秒刷新一次，避免跳变卡顿
+
+(function () {
+    'use strict';
+
+    function formatSize(bytes) {
+        if (bytes == null || isNaN(bytes)) return '0 B';
+        bytes = Math.max(0, bytes);
+        if (bytes < 1024) return Math.round(bytes) + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+    }
+
+    // ===== 每次进入界面都重建状态：目标值 / 显示值分离，用于流式动画 =====
+    var state = { target: 0, display: 0, items: [] };
+    window.__dataUsageState = state; // 暴露给外部：进入新界面时可调用 reset()
+
+    /** 重置统计（供单页内部切换视图时手动调用） */
+    window.resetDataUsage = function () {
+        state.target = 0;
+        state.display = 0;
+        state.items = [];
+        render(true);
+    };
+
+    function ensurePanel() {
+        var panel = document.getElementById('dataUsagePanel');
+        if (panel) return panel;
+        panel = document.createElement('div');
+        panel.id = 'dataUsagePanel';
+        panel.className = 'data-usage-panel';
+        panel.innerHTML =
+            '<button class="du-head" id="duHead" type="button" aria-expanded="false" aria-label="查看流量明细">' +
+            '<span class="du-dot"></span>' +
+            '<span class="du-title">本次流量</span>' +
+            '<span class="du-total" id="duTotal">0 B</span>' +
+            '<span class="du-chevron"></span>' +
+            '</button>' +
+            '<div class="du-body" id="duBody">' +
+            '<div class="du-bar"><div class="du-bar-inner" id="duBar"></div></div>' +
+            '<div class="du-detail" id="duDetail"></div>' +
+            '</div>';
+        (document.body || document.documentElement).appendChild(panel);
+
+        // 明细默认收起，点击标题展开/收起（低干扰）
+        var head = panel.querySelector('#duHead');
+        if (head) {
+            head.addEventListener('click', function () {
+                var open = panel.classList.toggle('du-open');
+                head.setAttribute('aria-expanded', String(open));
+            });
+        }
+
+        var style = document.createElement('style');
+        style.id = 'duStyle';
+        style.textContent =
+            /* 暖纸张 + 森林青绿，与主界面设计 token 一致 */
+            '.data-usage-panel{position:fixed;right:16px;bottom:16px;z-index:9999;' +
+            'background:var(--paper-0,#faf8f3);color:var(--text,#2b2925);' +
+            'border:1px solid var(--border,#e5e0d6);border-radius:10px;' +
+            'font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;' +
+            'box-shadow:0 2px 10px rgba(43,41,37,.10);max-width:240px;' +
+            'backdrop-filter:blur(4px);overflow:hidden;opacity:.86;transition:opacity .2s,box-shadow .2s;}' +
+            '.data-usage-panel:hover,.data-usage-panel.du-open{opacity:1;box-shadow:0 4px 16px rgba(43,41,37,.16);}' +
+            '.du-head{display:flex;align-items:center;gap:7px;width:100%;' +
+            'padding:7px 11px;background:none;border:0;cursor:pointer;color:inherit;font:inherit;text-align:left;}' +
+            '.du-head:focus-visible{outline:2px solid var(--primary,#2f7a5f);outline-offset:-2px;}' +
+            '.du-dot{width:6px;height:6px;border-radius:50%;background:var(--primary,#2f7a5f);flex-shrink:0;}' +
+            '.du-title{font-size:11px;color:var(--text-secondary,#6b665d);white-space:nowrap;}' +
+            '.du-total{margin-left:auto;font-size:13px;font-weight:700;letter-spacing:.2px;' +
+            'font-variant-numeric:tabular-nums;color:var(--primary,#2f7a5f);white-space:nowrap;}' +
+            '.du-chevron{width:6px;height:6px;border-right:1.5px solid var(--text-secondary,#6b665d);' +
+            'border-bottom:1.5px solid var(--text-secondary,#6b665d);transform:rotate(45deg);' +
+            'margin-left:2px;transition:transform .2s;flex-shrink:0;}' +
+            '.data-usage-panel.du-open .du-chevron{transform:rotate(225deg);}' +
+            '.du-body{display:none;padding:0 11px 9px;}' +
+            '.data-usage-panel.du-open .du-body{display:block;}' +
+            '.du-bar{height:3px;background:var(--paper-200,#e5e0d6);border-radius:2px;margin:0 0 7px;overflow:hidden;}' +
+            '.du-bar-inner{height:100%;width:0;background:var(--primary,#2f7a5f);' +
+            'border-radius:2px;transition:width 1s linear;}' +
+            '.du-detail{font-size:11px;color:var(--text-secondary,#6b665d);}' +
+            '.du-detail div{display:flex;justify-content:space-between;gap:12px;white-space:nowrap;}' +
+            '.du-detail .du-num{font-variant-numeric:tabular-nums;color:var(--text,#2b2925);}';
+        document.head.appendChild(style);
+        return panel;
+    }
+
+    var lastDetailKey = '';
+    function render(immediate) {
+        var panel = ensurePanel();
+        var totalEl = panel.querySelector('#duTotal');
+        var detailEl = panel.querySelector('#duDetail');
+        var barEl = panel.querySelector('#duBar');
+
+        if (totalEl) totalEl.textContent = formatSize(state.display);
+        if (barEl) {
+            var pct = state.target > 0 ? Math.min(100, state.display / state.target * 100) : 0;
+            barEl.style.width = pct + '%';
+        }
+        if (detailEl) {
+            var key = state.items.length + '|' + state.target;
+            if (key !== lastDetailKey) {
+                lastDetailKey = key;
+                var recent = state.items.slice(-4).reverse();
+                detailEl.innerHTML = recent.map(function (it) {
+                    return '<div><span>' + escapeHtml(it.name) + '</span>' +
+                        '<span class="du-num">' + formatSize(it.bytes) + '</span></div>';
+                }).join('');
+            }
+        }
+        if (immediate && totalEl) totalEl.style.opacity = '1';
+    }
+
+    function labelOf(url) {
+        try {
+            var path = new URL(url, location.href).pathname;
+            if (/^\/api\/notes\/\d+$/.test(path)) return '笔记内容';
+            if (path.indexOf('/preview') > -1) return '媒体预览';
+            if (path.indexOf('/download') > -1) return '附件下载';
+            if (path.indexOf('/api/notes') === 0) return '笔记列表';
+            if (path.indexOf('/api/') === 0) return '接口请求';
+            return '页面资源';
+        } catch (e) { return '操作'; }
+    }
+
+    // ===== 流式刷新：每 1 秒把显示值向目标值平滑推进一格 =====
+    var tickTimer = null;
+    var MIN_STEP = 512; // 最小步进字节数
+    function startTicker() {
+        if (tickTimer) return;
+        tickTimer = setInterval(function () {
+            var diff = state.target - state.display;
+            if (Math.abs(diff) < 1) {
+                if (state.display !== state.target) {
+                    state.display = state.target;
+                    render();
+                }
+                return;
+            }
+            // 关键修复：剩余差值已小于最小步进时，直接归位，避免 ±512 反复跨越目标导致数字来回跳动
+            if (Math.abs(diff) <= MIN_STEP) {
+                state.display = state.target;
+                render();
+                return;
+            }
+            // 按剩余差值的 40% 逼近，形成平滑的流式增长
+            var step = diff * 0.4;
+            if (Math.abs(step) < MIN_STEP) step = diff > 0 ? MIN_STEP : -MIN_STEP;
+            state.display += step;
+            render();
+        }, 1000); // 1s 刷新一次
+    }
+
+    function addBytes(bytes, name) {
+        if (!bytes || bytes <= 0) return;
+        state.target += bytes;
+        state.items.push({ name: name, bytes: bytes });
+        render();
+    }
+
+    // ===== 拦截 fetch，读取 X-Response-Bytes =====
+    var nativeFetch = window.fetch;
+    if (typeof nativeFetch === 'function') {
+        window.fetch = function (input, init) {
+            var url = (typeof input === 'string') ? input : (input && input.url) || '';
+            return nativeFetch.apply(window, arguments).then(function (res) {
+                // 人机验证未通过：跳转到验证页，验证后回到当前界面
+                if (res.status === 403 && res.headers && res.headers.get &&
+                    res.headers.get('Content-Type', '').indexOf('application/json') > -1) {
+                    // 用克隆读取 body，避免消费原始响应
+                    res.clone().json().then(function (d) {
+                        if (d && d.needVerify) {
+                            location.href = '/turnstile.html?redirect=' + encodeURIComponent(location.pathname + location.search);
+                        }
+                    }).catch(function () {});
+                }
+
+                var header = res.headers && res.headers.get ? res.headers.get('X-Response-Bytes') : null;
+                var bytes = header ? parseInt(header, 10) : 0;
+                if (!bytes || bytes <= 0) {
+                    var cl = res.headers && res.headers.get ? res.headers.get('Content-Length') : null;
+                    bytes = cl ? parseInt(cl, 10) : 0;
+                }
+                addBytes(bytes, labelOf(url));
+                return res;
+            });
+        };
+    }
+
+    // ===== 图片/视频等浏览器直连资源：用 Performance API 补充，每 1s 汇总一次 =====
+    var seenPerf = {};
+    function collectPerformance() {
+        try {
+            var entries = performance.getEntriesByType('resource') || [];
+            var batch = 0;
+            entries.forEach(function (e) {
+                var key = e.name + '@' + e.responseEnd;
+                if (seenPerf[key]) return;
+                seenPerf[key] = 1;
+                if (e.name.indexOf('/api/') > -1) return; // fetch 已统计，避免重复
+                var size = e.transferSize || e.encodedBodySize || 0;
+                if (size > 0) batch += size;
+            });
+            if (batch > 0) addBytes(batch, '页面资源');
+        } catch (e) {}
+    }
+    setInterval(collectPerformance, 1000);
+
+    // ===== 页面初始化：重置并开始流式刷新 =====
+    function init() {
+        ensurePanel();
+        state.target = 0;
+        state.display = 0;
+        state.items = [];
+        render(true);
+        startTicker();
+        setTimeout(collectPerformance, 800);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

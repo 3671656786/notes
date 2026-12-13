@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>网站维护中 - 随心云笔记</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #2f8f6b;
+            --primary-light: #4fb38d;
+            --bg-start: #16382f;
+            --bg-end: #0e241e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #fff;
+            line-height: 1.6;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 装饰性背景 */
+        body::before,
+        body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+            animation: float 12s ease-in-out infinite;
+        }
+        body::before {
+            width: 500px;
+            height: 500px;
+            top: -200px;
+            right: -150px;
+        }
+        body::after {
+            width: 350px;
+            height: 350px;
+            bottom: -150px;
+            left: -100px;
+            animation-delay: 3s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(20px, -20px) scale(1.05); }
+        }
+
+        /* 主卡片 */
+        .maintenance-box {
+            position: relative;
+            z-index: 1;
+            max-width: 520px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-radius: 24px;
+            padding: 56px 40px 48px;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.25),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            text-align: center;
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 图标 */
+        .icon-wrap {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 24px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: pulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); }
+            50%      { box-shadow: 0 0 0 20px rgba(255, 255, 255, 0); }
+        }
+
+        .icon-wrap .icon {
+            font-size: 54px;
+            line-height: 1;
+            animation: spin 3s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+
+        /* 标题 */
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            letter-spacing: 0.5px;
+            color: #fff;
+        }
+
+        /* 消息 */
+        .message {
+            font-size: 15px;
+            opacity: 0.92;
+            line-height: 1.75;
+            margin-bottom: 28px;
+            word-break: break-word;
+            padding: 0 8px;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        /* 开始时间 */
+        .started-at {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.08);
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 28px;
+        }
+
+        /* 分隔线 */
+        .divider {
+            height: 1px;
+            background: linear-gradient(to right,
+                transparent 0%,
+                rgba(255, 255, 255, 0.25) 50%,
+                transparent 100%);
+            margin: 24px 0;
+        }
+
+        /* 底部提示 */
+        .hint {
+            font-size: 13.5px;
+            opacity: 0.78;
+            line-height: 1.7;
+        }
+
+        /* 刷新按钮 */
+        .refresh-btn {
+            margin-top: 24px;
+            padding: 12px 32px;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(255, 255, 255, 0.28);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        /* 进度条 */
+        .progress-bar {
+            margin-top: 28px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -40%;
+            width: 40%;
+            height: 100%;
+            background: linear-gradient(to right,
+                transparent 0%,
+                rgba(255, 255, 255, 0.7) 50%,
+                transparent 100%);
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0%   { left: -40%; }
+            100% { left: 140%; }
+        }
+
+        /* 页脚 */
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            z-index: 1;
+        }
+
+        /* 移动端 */
+        @media (max-width: 640px) {
+            .maintenance-box {
+                padding: 40px 24px 36px;
+                border-radius: 20px;
+            }
+            .icon-wrap {
+                width: 90px;
+                height: 90px;
+                margin-bottom: 20px;
+            }
+            .icon-wrap .icon { font-size: 44px; }
+            h1 { font-size: 22px; margin-bottom: 12px; }
+            .message { font-size: 14px; }
+            .started-at { font-size: 12px; }
+            .refresh-btn { padding: 10px 26px; font-size: 13px; }
+        }
+
+        /* 减少动画（无障碍） */
+        @media (prefers-reduced-motion: reduce) {
+            .icon-wrap,
+            .icon-wrap .icon,
+            body::before,
+            body::after,
+            .progress-bar::after {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="maintenance-box">
+        <div class="icon-wrap">
+            <span class="icon">⚙️</span>
+        </div>
+
+        <h1>网站正在维护中</h1>
+
+        <div class="message">{{MESSAGE}}</div>
+
+        <div class="started-at" id="startedAtWrap" style="display:none;">
+            <span>🕐</span>
+            <span id="startedAtText">开始时间加载中...</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="hint">
+            我们正在升级系统，稍后即可恢复正常访问。<br>
+            感谢您的耐心等待与理解。
+        </div>
+
+        <button class="refresh-btn" onclick="location.reload()">
+            <span>🔄</span>
+            <span>刷新重试</span>
+        </button>
+
+        <div class="progress-bar"></div>
+    </div>
+
+    <div class="footer">© 随心云笔记</div>
+
+    <script>
+        (function () {
+            // 显示开始时间
+            var startedAtStr = '{{STARTED_AT}}';
+            var wrap = document.getElementById('startedAtWrap');
+            var text = document.getElementById('startedAtText');
+
+            if (startedAtStr && startedAtStr !== '{{STARTED_AT}}') {
+                try {
+                    var d = new Date(startedAtStr);
+                    if (!isNaN(d.getTime())) {
+                        var pad = function (n) { return String(n).padStart(2, '0'); };
+                        var timeStr = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+                                    + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+                        text.textContent = '维护开始于 ' + timeStr;
+
+                        // 显示持续时间
+                        var update = function () {
+                            var diff = Date.now() - d.getTime();
+                            if (diff < 0) diff = 0;
+                            var sec = Math.floor(diff / 1000);
+                            var min = Math.floor(sec / 60);
+                            var hr = Math.floor(min / 60);
+                            var durationText;
+                            if (hr > 0) durationText = '（已持续 ' + hr + ' 小时 ' + (min % 60) + ' 分钟）';
+                            else if (min > 0) durationText = '（已持续 ' + min + ' 分钟）';
+                            else durationText = '（已持续 ' + sec + ' 秒）';
+                            text.textContent = '维护开始于 ' + timeStr + ' ' + durationText;
+                        };
+                        update();
+                        setInterval(update, 10000);
+                        wrap.style.display = 'inline-flex';
+                    }
+                } catch (e) {
+                    wrap.style.display = 'none';
+                }
+            }
+
+            // 每 30 秒自动检测是否恢复正常
+            var checkTimer = setInterval(function () {
+                fetch('/api/me', { method: 'GET', credentials: 'include' })
+                    .then(function (res) {
+                        // 503 还是 200 都可能是刚恢复
+                        if (res.status !== 503) {
+                            clearInterval(checkTimer);
+                            location.reload();
+                        }
+                    })
+                    .catch(function () {
+                        // 网络错误，忽略
+                    });
+            }, 30000);
+        })();
+    </script>
+
+</body>
+</html>

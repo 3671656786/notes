@@ -1,0 +1,96 @@
+/* public/submit-enhance.css
+   投稿界面体验增强样式（纸张感 + 森林青绿，与主界面设计系统一致）
+   叠加在 submit.css 之后，不改动原有布局结构 */
+
+/* ---------- 草稿恢复提示 ---------- */
+.draft-hint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    margin-bottom: 14px;
+    background: var(--forest-50, #eef5ef);
+    border: 1px solid var(--forest-200, #c7dfd0);
+    border-radius: var(--radius-sm, 6px);
+    color: var(--forest-700, #245c47);
+    font-size: 13px;
+}
+.draft-hint button {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--forest-300, #a9cdb7);
+    color: var(--forest-700, #245c47);
+    border-radius: 5px;
+    padding: 3px 10px;
+    cursor: pointer;
+    font-size: 12px;
+}
+.draft-hint button:hover { background: var(--forest-100, #dcece1); }
+
+/* ---------- 上传中状态 ---------- */
+.attachment-drop-zone.uploading {
+    border-color: var(--forest-500, #3f9c78);
+    background: var(--forest-50, #eef5ef);
+    pointer-events: none;
+    opacity: .75;
+}
+.attachment-drop-zone.uploading::after {
+    content: '上传中，请稍候…';
+    color: var(--forest-700, #245c47);
+    font-weight: 600;
+}
+
+/* ---------- 投稿记录状态徽章 ---------- */
+.badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+.badge-pending  { background: var(--paper-100, #f4f1ea); color: var(--paper-700, #57534d); border: 1px solid var(--paper-300, #d6d0c4); }
+.badge-approved { background: var(--forest-50, #eef5ef);  color: var(--forest-700, #245c47); border: 1px solid var(--forest-200, #c7dfd0); }
+.badge-rejected { background: #fdf0ed; color: #a63d2a; border: 1px solid #f3cfc7; }
+
+/* ---------- 附件预览：缩略图 + 状态 ---------- */
+.attachment-preview-item {
+    transition: background .15s ease;
+}
+.attachment-preview-item:hover { background: var(--paper-50, #faf8f3); }
+
+/* ---------- 移动端优化 ---------- */
+@media (max-width: 768px) {
+    /* 工具栏横向滚动，按钮触控友好 */
+    .md-toolbar {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+    .md-toolbar::-webkit-scrollbar { display: none; }
+    .md-toolbar button {
+        min-width: 38px;
+        min-height: 38px;
+        flex-shrink: 0;
+    }
+    /* 表单全宽 */
+    .form-row { flex-direction: column; gap: 0; }
+    .form-group.half { width: 100%; }
+    /* 拖拽区在移动端更像按钮 */
+    .attachment-drop-zone { min-height: 66px; display: flex; align-items: center; justify-content: center; }
+    /* 主按钮触控高度 */
+    .btn-submit, .step-btn, .btn-confirm { min-height: 46px; }
+    /* 输入字号 >=16px 防止 iOS 自动缩放 */
+    .form-input, .md-textarea, .step-input { font-size: 16px; }
+    /* 状态徽章在窄屏不换行挤压 */
+    .draft-hint { flex-wrap: wrap; font-size: 12px; }
+}
+
+/* ---------- 深色模式 ---------- */
+@media (prefers-color-scheme: dark) {
+    .draft-hint { background: oklch(24% 0.015 155); border-color: oklch(35% 0.03 155); color: var(--forest-200, #a9cdb7); }
+    .badge-pending { background: oklch(26% 0.01 75); color: var(--paper-300, #cfc9bd); border-color: oklch(35% 0.01 75); }
+    .badge-approved { background: oklch(24% 0.015 155); color: var(--forest-200, #a9cdb7); border-color: oklch(35% 0.03 155); }
+    .badge-rejected { background: oklch(26% 0.03 25); color: #f0a99a; border-color: oklch(38% 0.04 25); }
+}

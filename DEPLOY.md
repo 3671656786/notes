@@ -1,0 +1,461 @@
+# 随心云笔记 · Linux 部署指南
+
+本文面向 Ubuntu/Debian 服务器，涵盖从零部署到 pm2 守护、域名解析、人机验证、在线更新的完整流程。
+
+---
+
+## 目录
+
+1. [环境准备](#1-环境准备)
+2. [下载代码（自动脚本一键安装）](#2-下载代码自动脚本一键安装)
+3. [配置环境变量](#3-配置环境变量)
+4. [一键脚本运维](#4-一键脚本运维)
+5. [pm2 守护进程（推荐）](#5-pm2-守护进程推荐)
+6. [Nginx 反代与 HTTPS](#6-nginx-反代与-https)
+7. [域名与 Cloudflare 人机验证](#7-域名与-cloudflare-人机验证)
+8. [在线更新与回滚](#8-在线更新与回滚)
+9. [数据备份与恢复](#9-数据备份与恢复)
+10. [常见问题排查](#10-常见问题排查)
+
+---
+
+## 1. 环境准备
+
+```bash
+# 更新系统
+sudo apt update && sudo apt upgrade -y
+
+# 安装基础工具
+sudo apt install -y curl wget git unzip build-essential python3
+
+# 安装 Node.js 22 LTS（内置 node:sqlite，无需编译 better-sqlite3）
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# 验证版本（需 >= 22.5）
+node -v
+npm -v
+```
+
+> **为什么选 Node 22.5+？** 项目优先使用 Node 内置的 `node:sqlite` 驱动，零原生模块、零 ABI 问题。老版本会回退到 `better-sqlite3`（需要编译），不推荐。
+
+---
+
+## 2. 下载代码（自动脚本一键安装）
+
+### 方式 A：从 GitHub 克隆（推荐）
+
+```bash
+# 克隆到 /opt 目录
+sudo git clone https://github.com/3671656786/notes.git /opt/suixin-notes
+cd /opt/suixin-notes
+
+# 安装依赖（生产环境）
+npm install --omit=dev
+```
+
+### 方式 B：配置 GitHub Token 后克隆（私有仓库）
+
+如果仓库是私有的，用 Token 认证：
+
+```bash
+# 把 Token 存入密钥文件（脚本会自动读取）
+sudo mkdir -p /opt/suixin-notes/.workbuddy/GitHub
+echo 'ghp_你的Token' | sudo tee /opt/suixin-notes/.workbuddy/GitHub/GitHub.json
+sudo chmod 600 /opt/suixin-notes/.workbuddy/GitHub/GitHub.json
+
+# 用 Token 克隆
+cd /opt
+sudo git clone https://ghp_你的Token@github.com/3671656786/notes.git suixin-notes
+cd suixin-notes
+npm install --omit=dev
+```
+
+### 一键安装脚本
+
+项目提供 `onekey.sh` 一键运维菜单，包含依赖安装、启停、备份、更新等：
+
+```bash
+cd /opt/suixin-notes
+chmod +x onekey.sh
+./onekey.sh
+```
+
+菜单如下：
+
+```
+  ============================================
+     随心云笔记  -  一键运维
+  ============================================
+    1. 启动服务（自动检查依赖）
+    2. 停止服务
+    3. 重启服务
+    4. 查看状态
+    5. 检查 / 安装依赖
+    6. 备份数据库（导出快照）
+    7. 恢复数据库（从快照）
+    8. 开启维护模式
+    9. 关闭维护模式
+   10. 在线更新代码（从 GitHub 拉取，不覆盖数据）
+   11. 回滚更新
+    0. 退出
+```
+
+> 若从 GitHub 直接克隆后没有 `onekey.sh`（被 .gitignore 排除的本地脚本），可手动执行等价命令，见第 4、5 节。
+
+---
+
+## 3. 配置环境变量
+
+```bash
+cd /opt/suixin-notes
+sudo cp .env.example .env
+sudo nano .env
+```
+
+**必须修改的项**：
+
+```ini
+PORT=35525
+SUBMIT_PORT=35530
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=你的强密码
+SESSION_SECRET=一个足够长的随机字符串   # 生成: openssl rand -hex 32
+TRUST_PROXY=                            # 同机 Nginx 留空；经 Cloudflare CDN 设为 1
+```
+
+Turnstile 人机验证（第 7 节详述）：
+
+```ini
+TURNSTILE_SITE_KEY=你的SiteKey
+TURNSTILE_SECRET_KEY=你的SecretKey
+TURNSTILE_REGION=global
+TURNSTILE_SKIP_LOCAL=1
+```
+
+> `.env` 已被 `.gitignore` 排除，不会被提交到仓库。
+
+---
+
+## 4. 一键脚本运维
+
+```bash
+# 前台启动（调试用，Ctrl+C 停止）
+node scripts/control.js start
+
+# 后台/守护启动请用 pm2（第 5 节）
+
+# 其他命令
+node scripts/control.js status      # 查看双站状态
+node scripts/control.js stop        # 停止
+node scripts/control.js restart     # 重启
+node scripts/control.js deps        # 检查/安装依赖
+node scripts/control.js backup      # 数据库快照
+node scripts/control.js maint-on "数据库维护"   # 维护模式
+node scripts/control.js maint-off              # 关闭维护
+```
+
+`status` 会同时显示两个站点：
+
+```
+✅ 主站运行中（端口 35525，PID 12345）
+✅ 投稿站运行中（端口 35530，PID 12345）
+```
+
+---
+
+## 5. pm2 守护进程（推荐）
+
+pm2 提供进程守护、开机自启、日志管理、崩溃自动重启。**生产环境强烈推荐**。
+
+### 安装 pm2
+
+```bash
+sudo npm install -g pm2
+```
+
+### 启动
+
+```bash
+cd /opt/suixin-notes
+
+# 用项目自带的 ecosystem.config.js 启动
+pm2 start ecosystem.config.js
+
+# 查看状态
+pm2 list
+```
+
+正常输出：
+
+```
+│ id │ name         │ mode │ status │ ↺ │ uptime │
+│ 0  │ suixin-notes │ fork │ online │ 0 │ 5m     │
+```
+
+> **为什么入口是 `server-pm2.js`？** ecosystem.config.js 里配置的 script 是 `server-pm2.js`，它是 pm2 专用入口——无条件拉起服务、依赖预检快速失败、并带 Node ABI 自适配（即使 pm2 用错 Node 版本也能自动切换到兼容版本）。不要改成 `utils/bootstrap.js`，那个在 pm2 fork 模式下会因 `require.main` 判断失效而不启动。
+
+### 常用 pm2 命令
+
+```bash
+pm2 list                       # 查看所有进程
+pm2 status                     # 同上
+pm2 describe suixin-notes      # 查看详细信息
+pm2 logs suixin-notes          # 实时日志
+pm2 logs suixin-notes --lines 100 --nostream   # 查看最近100行
+pm2 restart suixin-notes       # 重启
+pm2 reload suixin-notes        # 平滑重载
+pm2 stop suixin-notes          # 停止
+pm2 delete suixin-notes        # 删除进程
+pm2 monit                      # 实时监控面板（CPU/内存）
+pm2 flush                      # 清空日志
+```
+
+### 开机自启
+
+```bash
+# 生成 systemd 自启配置（按提示执行输出的命令）
+pm2 startup
+
+# 保存当前进程列表，重启后自动恢复
+pm2 save
+```
+
+重启服务器后验证：
+
+```bash
+pm2 list                       # suixin-notes 应自动 online
+```
+
+### 日志位置
+
+项目日志配置在 `ecosystem.config.js`：
+
+```bash
+tail -f logs/pm2-out.log       # 标准输出
+tail -f logs/pm2-error.log     # 错误输出
+```
+
+---
+
+## 6. Nginx 反代与 HTTPS
+
+### 配置反代
+
+项目提供配置样例 `nginx-sites-example.conf`。复制并修改：
+
+```bash
+sudo cp /opt/suixin-notes/nginx-sites-example.conf /etc/nginx/sites-available/suixin
+sudo ln -s /etc/nginx/sites-available/suixin /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+样例包含两个 server 块：
+- `note.xiaoxiaoqi.xyz` → `127.0.0.1:35525`（主站）
+- `notes.xiaoxiaoqi.xyz` → `127.0.0.1:35530`（投稿站）
+
+**关键点**：反代必须传递真实 IP（投稿归属、访问统计、限流都依赖）：
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+client_max_body_size 110m;   # 投稿附件最大 100MB
+```
+
+### 配置 HTTPS（Let's Encrypt）
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d note.xiaoxiaoqi.xyz -d notes.xiaoxiaoqi.xyz
+```
+
+certbot 会自动修改 Nginx 配置并配置证书自动续期。
+
+> 若使用 Cloudflare CDN（小黄云代理），需在 `.env` 设 `TRUST_PROXY=1`，并建议开启 Authenticated Origin Pulls 或用防火墙限制源站 IP，防止绕过 CDN 伪造 XFF。
+
+---
+
+## 7. 域名与 Cloudflare 人机验证
+
+### DNS 解析
+
+在域名服务商添加 A 记录：
+
+```
+note.xiaoxiaoqi.xyz    → 服务器公网 IP
+notes.xiaoxiaoqi.xyz   → 服务器公网 IP
+```
+
+### Turnstile 配置
+
+1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com) → Turnstile → 创建 Widget
+2. 区域选择：海外服务器选 **Rest of World**（`.env` 里 `TURNSTILE_REGION=global`）；中国区选 China
+3. **在 widget 的"允许的域名"里添加两个域名**：
+   - `note.xiaoxiaoqi.xyz`
+   - `notes.xiaoxiaoqi.xyz`
+4. 把 Site Key 和 Secret Key 填入 `.env`，重启服务
+
+> 一个 widget 可绑定多个域名，不用为投稿站单独新建。
+
+### 验证行为
+
+| 场景 | 行为 |
+|---|---|
+| 本地 `127.0.0.1` 直连 | 跳过验证（方便调试）|
+| 公网访问主站/投稿站 | 要求验证 |
+| 验证接口 `/api/turnstile/*` | 放行 |
+
+---
+
+## 8. 在线更新与回滚
+
+系统支持从 GitHub 拉代码更新，**数据安全是首要设计**：
+
+- ✅ 只覆盖白名单代码文件（`public/`、`db/`、`routes/` 等）
+- ❌ 绝不触碰：`*.db`、`.env`、`uploads/`、`.workbuddy/`（密钥）、`node_modules/`
+- 💾 更新前自动备份数据库快照
+- ↩️ 支持一键回滚
+
+### 方式 A：管理员面板（推荐）
+
+登录管理后台 → 「在线更新」标签页 → 选择代码源 → 检查/拉取/重启/回滚，实时日志。
+
+代码源四选一：
+- **GitHub Token**：读取 `.workbuddy/GitHub/GitHub.json`（推荐）
+- **SSH**：服务器 SSH 密钥
+- **GH-Proxy**：`gh-proxy.com` 加速代理（网络受限时）
+- **HTTPS**：匿名访问（仅公开仓库）
+
+### 方式 B：命令行
+
+```bash
+cd /opt/suixin-notes
+node scripts/auto-update.js check              # 检查新版本
+node scripts/auto-update.js pull               # 拉取更新（不重启）
+node scripts/auto-update.js pull --restart     # 更新并重启
+node scripts/auto-update.js rollback           # 回滚
+node scripts/auto-update.js config             # 查看配置
+```
+
+### 配置更新源
+
+编辑 `update-config.json`：
+
+```json
+{
+  "source": "token",
+  "tokenFile": ".workbuddy/GitHub/GitHub.json",
+  "repoHttps": "https://github.com/3671656786/notes.git",
+  "proxyPrefix": "https://gh-proxy.com/",
+  "branch": "main"
+}
+```
+
+Token 文件内容可以是纯 `ghp_xxx` 字符串，也可以是 `{"token":"ghp_xxx"}`。
+
+---
+
+## 9. 数据备份与恢复
+
+### 备份
+
+```bash
+node scripts/control.js backup
+# 生成 db-snapshot/ 目录（WAL 已合并的自包含快照）
+```
+
+建议加入 crontab 定时备份：
+
+```bash
+# 每天凌晨 3 点备份
+0 3 * * * cd /opt/suixin-notes && node scripts/control.js backup >> /var/log/suixin-backup.log 2>&1
+```
+
+### 恢复
+
+```bash
+node scripts/control.js stop
+node scripts/control.js restore db-snapshot
+node scripts/control.js start
+```
+
+> 迁移到新服务器：直接复制整个项目目录（含 `.env`、`*.db`、`uploads/`），在新机器 `npm install --omit=dev` 后启动即可。数据库文件是 WAL 模式，复制前先执行 `backup` 合并 WAL。
+
+---
+
+## 10. 常见问题排查
+
+### Q1: 启动报 `NODE_MODULE_VERSION` 不匹配
+
+**原因**：Node 版本变了，原生模块 `better-sqlite3` 的 ABI 不匹配。
+
+**解决**：项目优先用内置 `node:sqlite`，升级到 Node ≥ 22.5 即可彻底避免：
+
+```bash
+node -v   # 确认 >= 22.5
+```
+
+如果必须用老 Node，重装原生模块：
+
+```bash
+npm rebuild better-sqlite3
+```
+
+### Q2: pm2 里进程一直 `waiting restart` / 反复重启
+
+**原因**：入口用错了 `utils/bootstrap.js`（pm2 fork 模式下 `require.main` 判断失效）。
+
+**解决**：确认 `ecosystem.config.js` 的 `script` 指向 `server-pm2.js`：
+
+```bash
+grep 'script:' ecosystem.config.js
+# 应为: script: path.join(__dirname, 'server-pm2.js')
+```
+
+然后 `pm2 delete suixin-notes && pm2 start ecosystem.config.js`。
+
+### Q3: 投稿站拿不到真实 IP / 都显示 127.0.0.1
+
+**原因**：Nginx 没传 XFF，或未走反代。
+
+**解决**：检查 Nginx 配置的 `proxy_set_header X-Forwarded-For`，并确认 `.env` 的 `TRUST_PROXY`（同机 Nginx 留空，远程代理设 1）。本地诊断：
+
+```bash
+curl http://127.0.0.1:35530/api/submission/diag-ip
+```
+
+### Q4: 公网访问一直要求人机验证
+
+**原因**：Turnstile widget 没绑定该域名，或验证 cookie 过期（12 小时）。
+
+**解决**：在 Cloudflare widget 的允许域名里添加 `note.xiaoxiaoqi.xyz` 和 `notes.xiaoxiaoqi.xyz`。
+
+### Q5: 在线更新拉取失败
+
+**排查**：
+
+```bash
+# Token 源：确认密钥文件存在且格式正确
+cat .workbuddy/GitHub/GitHub.json    # 应为 ghp_ 开头的 token
+
+# 测试仓库可达
+node scripts/auto-update.js check
+
+# 网络受限时切换到 gh-proxy 源（管理面板或改 update-config.json 的 source 为 proxy）
+```
+
+---
+
+## 附：端口与进程速查
+
+| 项目 | 值 |
+|---|---|
+| 主站端口 | 35525 |
+| 投稿站端口 | 35530 |
+| pm2 进程名 | `suixin-notes` |
+| pm2 入口 | `server-pm2.js` |
+| 数据库 | `notes.db`、`submissions.db` |
+| 日志 | `logs/pm2-out.log`、`logs/pm2-error.log` |
+| 更新配置 | `update-config.json` |

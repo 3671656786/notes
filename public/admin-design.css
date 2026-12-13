@@ -1,0 +1,236 @@
+/* ============================================================
+   admin-design.css
+   后台管理界面 · 纸张感增强层（不改动任何 JS / HTML 结构）
+   加载于 admin.css 与 design-tokens.css 之后
+   ============================================================ */
+
+/* ---------- 后台容器：留白与阅读宽度 ---------- */
+.admin-container {
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(12px, 3vw, 28px);
+    padding-right: clamp(12px, 3vw, 28px);
+}
+
+/* ---------- 顶部标签栏：横向可滚动，触控友好 ---------- */
+.admin-tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+}
+.admin-tabs::-webkit-scrollbar { display: none; }
+
+.admin-tab {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 10px 16px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+.admin-tab:hover {
+    color: var(--primary);
+    background: var(--forest-50);
+}
+.admin-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    background: transparent;
+    box-shadow: none;
+}
+.admin-tab .tab-icon { font-size: 15px; }
+
+/* ---------- 面板：纸张卡片 ---------- */
+.admin-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.panel-toolbar {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.panel-title { font-family: var(--font-display); font-size: 18px; }
+.panel-count {
+    background: var(--forest-50);
+    color: var(--forest-700);
+    border: 1px solid var(--forest-200);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* ---------- 按钮：统一青绿主色，去掉通用阴影 ---------- */
+.btn-admin {
+    background: var(--forest-600);
+    color: var(--paper-0);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-primary);
+    min-height: 40px;
+}
+.btn-admin:hover { background: var(--forest-700); }
+.btn-admin .btn-plus { font-size: 16px; font-weight: 400; }
+
+/* ---------- 视图切换胶囊 ---------- */
+.view-btn.active {
+    background: var(--forest-50);
+    color: var(--forest-700);
+    box-shadow: none;
+}
+
+/* ---------- 表格：纸张斑马纹，数字对齐 ---------- */
+.admin-panel table { width: 100%; border-collapse: collapse; }
+.admin-panel th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+    text-transform: none;
+    letter-spacing: 0.02em;
+}
+.admin-panel td {
+    border-bottom: 1px solid var(--paper-100);
+    padding: 12px 14px;
+    vertical-align: middle;
+}
+.admin-panel tbody tr:hover { background: var(--forest-50); }
+.admin-panel td.num, .admin-panel th.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- 空状态：有教育意义的设计 ---------- */
+.empty-state {
+    color: var(--text-secondary);
+    padding: 48px 20px;
+    text-align: center;
+    font-family: var(--font-display);
+}
+
+/* ---------- 深色模式适配 ---------- */
+@media (prefers-color-scheme: dark) {
+    .admin-tab:hover { background: oklch(24% 0.010 75); }
+    .admin-panel td { border-bottom-color: oklch(26% 0.010 75); }
+    .admin-panel tbody tr:hover { background: oklch(24% 0.015 155); }
+}
+
+/* ---------- 多端：小屏标签栏吸顶、表格横滑 ---------- */
+@media (max-width: 768px) {
+    .admin-tabs {
+        position: sticky;
+        top: calc(var(--nav-h, 60px) + env(safe-area-inset-top, 0px));
+        z-index: 900;
+        background: var(--bg);
+    }
+    .admin-tab { padding: 10px 12px; font-size: 13px; }
+    .panel-toolbar { padding: 12px 14px; }
+    .panel-actions { width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .panel-actions::-webkit-scrollbar { display: none; }
+}
+
+/* ============================================================
+   在线更新面板
+   ============================================================ */
+.update-panel-body { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+
+.update-config-card {
+    background: var(--forest-50, #eef5ef);
+    border: 1px solid var(--forest-200, #c7dfd0);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+}
+.update-config-title {
+    font-family: var(--font-display, serif);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--forest-700, #245c47);
+    margin-bottom: 12px;
+}
+.update-source-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+.update-source-btn {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 12px; text-align: left;
+    background: var(--paper-0, #fff);
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm, 6px);
+    cursor: pointer;
+    color: var(--text, #2b2925);
+    transition: border-color .15s, background .15s;
+}
+.update-source-btn:hover { border-color: var(--forest-300, #a9cdb7); }
+.update-source-btn.active {
+    border-color: var(--primary, #2f7a5f);
+    background: var(--forest-100, #dcece1);
+}
+.update-source-btn strong { font-size: 14px; }
+.update-source-btn small { font-size: 11px; color: var(--text-secondary, #6b665d); }
+.update-config-tip {
+    margin-top: 12px; font-size: 12px;
+    color: var(--text-secondary, #6b665d);
+    word-break: break-all;
+}
+
+.update-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-admin.btn-secondary {
+    background: var(--paper-0, #fff);
+    color: var(--text, #2b2925);
+    border: 1px solid var(--paper-300, #d6d0c4);
+    box-shadow: none;
+}
+.btn-admin:disabled { opacity: .55; cursor: not-allowed; }
+
+.update-status-card {
+    background: var(--paper-0, #fff);
+    border: 1px solid var(--border, #e5e0d6);
+    border-radius: var(--radius, 10px);
+    padding: 14px;
+}
+.update-status-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 600; margin-bottom: 10px;
+}
+.update-spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--forest-200, #c7dfd0);
+    border-top-color: var(--primary, #2f7a5f);
+    border-radius: 50%;
+    animation: update-spin .7s linear infinite;
+}
+@keyframes update-spin { to { transform: rotate(360deg); } }
+.update-log {
+    margin: 0; padding: 12px;
+    background: oklch(20% 0.008 75);
+    color: oklch(92% 0.006 75);
+    border-radius: var(--radius-sm, 6px);
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+    max-height: 320px; overflow: auto;
+    white-space: pre-wrap; word-break: break-all;
+}
+
+@media (max-width: 768px) {
+    .update-source-options { grid-template-columns: 1fr; }
+    .update-actions .btn-admin { flex: 1 1 45%; }
+}
+@media (prefers-color-scheme: dark) {
+    .update-config-card { background: oklch(24% 0.015 155); border-color: oklch(35% 0.03 155); }
+    .update-source-btn.active { background: oklch(30% 0.02 155); }
+}

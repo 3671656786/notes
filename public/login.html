@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>登录 - 随心云笔记</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/design-responsive.css">
+    <link rel="stylesheet" href="/design-tokens.css">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <div class="login-logo">📝</div>
+            <h1>管理员登录</h1>
+            <p class="subtitle">登录后可管理笔记、文件夹与提取码</p>
+
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="username" placeholder="请输入用户名" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
+            </div>
+            <button class="btn-login" id="loginBtn">登录</button>
+            <div class="error-msg" id="errorMsg"></div>
+            <a href="/" class="back-home">← 返回笔记首页</a>
+        </div>
+    </div>
+
+    <script>
+        const loginBtn = document.getElementById('loginBtn');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const errorMsg = document.getElementById('errorMsg');
+
+        async function doLogin() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            if (!username || !password) {
+                errorMsg.innerText = '请输入用户名和密码';
+                return;
+            }
+            loginBtn.disabled = true;
+            loginBtn.innerText = '登录中...';
+            errorMsg.innerText = '';
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    location.href = '/admin';
+                } else {
+                    errorMsg.innerText = data.message || '登录失败';
+                    loginBtn.disabled = false;
+                    loginBtn.innerText = '登录';
+                }
+            } catch (e) {
+                errorMsg.innerText = '网络错误';
+                loginBtn.disabled = false;
+                loginBtn.innerText = '登录';
+            }
+        }
+
+        loginBtn.addEventListener('click', doLogin);
+        passwordInput.addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
+        usernameInput.addEventListener('keypress', e => { if (e.key === 'Enter') passwordInput.focus(); });
+        usernameInput.focus();
+    </script>
+</body>
+</html>

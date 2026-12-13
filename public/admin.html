@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>管理面板 - 随心云笔记</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="/design-responsive.css">
+    <link rel="stylesheet" href="/design-tokens.css">
+    <link rel="stylesheet" href="/admin-design.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="brand">
+            <div class="logo">📝</div>
+            <span class="brand-text">随心云笔记 · 管理</span>
+        </a>
+        <div class="actions">
+            <span id="adminName" class="admin-name"></span>
+            <a href="/">查看前台</a>
+            <button id="logoutBtn">退出登录</button>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+        <div class="admin-tabs">
+            <button class="admin-tab active" data-tab="notes">
+                <span class="tab-icon">📝</span><span>笔记管理</span>
+            </button>
+            <button class="admin-tab" data-tab="folders">
+                <span class="tab-icon">📂</span><span>文件夹</span>
+            </button>
+            <button class="admin-tab" data-tab="codes">
+                <span class="tab-icon">🔐</span><span>提取码</span>
+            </button>
+            <button class="admin-tab" data-tab="submissions">
+                <span class="tab-icon">📬</span><span>投稿审核</span>
+            </button>
+            <button class="admin-tab" data-tab="submission-codes">
+                <span class="tab-icon">🎫</span><span>投稿码</span>
+            </button>
+            <button class="admin-tab" data-tab="stats">
+                <span class="tab-icon">📊</span><span>访问统计</span>
+            </button>
+            <button class="admin-tab" data-tab="update">
+                <span class="tab-icon">⬆️</span><span>在线更新</span>
+            </button>
+        </div>
+
+        <!-- 笔记管理 -->
+        <div class="admin-panel active" id="panel-notes">
+            <div class="panel-toolbar">
+                <div class="panel-title">
+                    <h2>📝 笔记管理</h2>
+                    <span class="panel-count" id="notesCount"></span>
+                </div>
+                <div class="panel-actions">
+                    <div class="view-toggle" id="notesViewToggle">
+                        <button class="view-btn active" data-view="card"><span>🎨</span> 卡片</button>
+                        <button class="view-btn" data-view="list"><span>📋</span> 列表</button>
+                    </div>
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="notesSearch" placeholder="搜索标题...">
+                    </div>
+                    <button class="btn-admin" onclick="showNoteEditor()">
+                        <span class="btn-plus">＋</span> 新建笔记
+                    </button>
+                </div>
+            </div>
+
+            <div id="notesCardView" class="notes-card-view">
+                <aside class="admin-sidebar">
+                    <div class="folder-tree admin-folder-tree">
+                        <h3>📂 文件夹</h3>
+                        <ul id="adminFolderList">
+                            <li class="active" data-folder-id="0"><span>📁 全部笔记</span></li>
+                        </ul>
+                    </div>
+                </aside>
+                <main class="admin-main-view">
+                    <div id="adminNotesGrid" class="notes-grid">
+                        <div class="empty-state">加载中...</div>
+                    </div>
+                </main>
+            </div>
+
+            <div id="notesListView" class="notes-list-view" style="display:none;">
+                <div id="notesList"></div>
+            </div>
+        </div>
+
+        <!-- 文件夹管理 -->
+        <div class="admin-panel" id="panel-folders">
+            <div class="panel-toolbar">
+                <div class="panel-title">
+                    <h2>📂 文件夹管理</h2>
+                    <span class="panel-count" id="foldersCount"></span>
+                </div>
+                <div class="panel-actions">
+                    <button class="btn-admin" onclick="showFolderCreator()">
+                        <span class="btn-plus">＋</span> 新建文件夹
+                    </button>
+                </div>
+            </div>
+            <div id="foldersList"></div>
+        </div>
+
+        <!-- 提取码管理 -->
+        <div class="admin-panel" id="panel-codes">
+            <div class="panel-toolbar">
+                <div class="panel-title">
+                    <h2>🔐 提取码管理</h2>
+                    <span class="panel-count" id="codesCount"></span>
+                </div>
+                <div class="panel-actions">
+                    <button class="btn-admin" onclick="showCodeCreator()">
+                        <span class="btn-plus">＋</span> 新建提取码
+                    </button>
+                </div>
+            </div>
+            <div id="codesList"></div>
+        </div>
+
+        <!-- 投稿审核 -->
+        <div class="admin-panel" id="panel-submissions">
+            <div class="panel-toolbar">
+                <div class="panel-title">
+                    <h2>📬 投稿审核</h2>
+                    <span class="panel-count" id="submissionsCount"></span>
+                </div>
+                <div class="panel-actions">
+                    <div class="sub-status-tabs" id="subStatusTabs">
+                        <button class="sub-status-tab active" data-status="pending">待审核</button>
+                        <button class="sub-status-tab" data-status="approved">已通过</button>
+                        <button class="sub-status-tab" data-status="rejected">已拒绝</button>
+                    </div>
+                    <button class="btn-admin" onclick="loadSubmissions()">
+                        <span class="btn-plus">⟳</span> 刷新
+                    </button>
+                </div>
+            </div>
+            <div id="submissionsList"></div>
+        </div>
+
+        <!-- 投稿码管理 -->
+        <div class="admin-panel" id="panel-submission-codes">
+            <div class="panel-toolbar">
+                <div class="panel-title">
+                    <h2>🎫 投稿码管理</h2>
+                    <span class="panel-count" id="submissionCodesCount"></span>
+                </div>
+                <div class="panel-actions">
+                    <button class="btn-admin" onclick="showSubmissionCodeCreator()">
+                        <span class="btn-plus">＋</span> 新建投稿码
+                    </button>
+                </div>
+            </div>
+            <div id="submissionCodesList"></div>
+        </div>
+
+        <!-- 访问统计 -->
+        <div class="admin-panel" id="panel-stats">
+            <div class="panel-toolbar">
+                <div class="panel-title">
+                    <h2>📊 访问统计</h2>
+                    <span class="panel-count" id="statsCount"></span>
+                </div>
+                <div class="panel-actions">
+                    <select id="statsSort" class="stats-sort">
+                        <option value="last_seen">最近访问</option>
+                        <option value="total_bytes">总流量</option>
+                        <option value="visit_count">访问次数</option>
+                        <option value="preview_bytes">预览流量</option>
+                        <option value="download_bytes">下载流量</option>
+                        <option value="first_seen">首次访问</option>
+                    </select>
+                    <button class="btn-admin" onclick="loadStats()">
+                        <span class="btn-plus">⟳</span> 刷新
+                    </button>
+                    <button class="btn-admin btn-admin-danger" onclick="clearAllStats()">
+                        🗑️ 清空
+                    </button>
+                </div>
+            </div>
+            <div id="statsSummary" class="stats-summary"></div>
+            <div id="statsList"></div>
+        </div>
+
+        <!-- 在线更新 -->
+        <div class="admin-panel" id="panel-update">
+            <div class="panel-toolbar">
+                <div class="panel-title">
+                    <span class="panel-icon">⬆️</span><span>在线更新</span>
+                    <span class="panel-count" id="updateSourceBadge">ssh</span>
+                </div>
+            </div>
+            <div class="update-panel-body">
+                <div class="update-config-card">
+                    <div class="update-config-title">代码来源</div>
+                    <div class="update-source-options">
+                        <button type="button" class="update-source-btn" data-source="token">
+                            <strong>GitHub Token</strong><small>读取密钥文件（推荐）</small>
+                        </button>
+                        <button type="button" class="update-source-btn" data-source="ssh">
+                            <strong>SSH</strong><small>服务器 SSH 密钥</small>
+                        </button>
+                        <button type="button" class="update-source-btn" data-source="proxy">
+                            <strong>GH-Proxy</strong><small>gh-proxy.com 加速代理</small>
+                        </button>
+                        <button type="button" class="update-source-btn" data-source="https">
+                            <strong>HTTPS</strong><small>匿名访问（仅公开仓库）</small>
+                        </button>
+                    </div>
+                    <div class="update-config-tip">仓库：3671656786/notes · Token 从 .workbuddy/GitHub/GitHub.json 读取 · 只更新代码，绝不覆盖 .env / 数据库 / 上传文件</div>
+                </div>
+
+                <div class="update-actions">
+                    <button type="button" class="btn-admin" id="updateCheckBtn">🔍 检查更新</button>
+                    <button type="button" class="btn-admin" id="updatePullBtn">⬆️ 拉取并更新</button>
+                    <button type="button" class="btn-admin btn-secondary" id="updateRestartBtn">🔄 更新并重启</button>
+                    <button type="button" class="btn-admin btn-secondary" id="updateRollbackBtn">↩️ 回滚</button>
+                </div>
+
+                <div class="update-status-card">
+                    <div class="update-status-head">
+                        <span id="updateStatusText">就绪 · 点击"检查更新"查看版本</span>
+                        <span id="updateSpinner" class="update-spinner" style="display:none;"></span>
+                    </div>
+                    <pre class="update-log" id="updateLog">操作日志将显示在这里…</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 笔记编辑模态框 -->
+    <div id="noteModal" class="modal-overlay">
+        <div class="modal modal-note-editor" id="noteModalContent">
+            <div class="modal-header">
+                <h3 id="noteModalTitle">📝 新建笔记</h3>
+                <div class="modal-header-actions">
+                    <span id="autoSaveStatus" class="save-status"></span>
+                    <button class="btn-icon" onclick="toggleNoteFullscreen()" id="noteFullscreenBtn" title="全屏">⛶</button>
+                    <button class="btn-icon" onclick="closeNoteModal()" title="关闭">✕</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>标题</label>
+                    <input type="text" id="noteTitle" placeholder="请输入标题" maxlength="100" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>文件夹</label>
+                    <select id="noteFolder"></select>
+                </div>
+                <div class="form-group">
+                    <label>内容（Markdown）</label>
+                    <div class="md-editor">
+                        <div class="md-toolbar" id="mdToolbar">
+                            <button type="button" data-cmd="bold" title="加粗"><b>B</b></button>
+                            <button type="button" data-cmd="italic" title="斜体"><i>I</i></button>
+                            <button type="button" data-cmd="strike" title="删除线"><s>S</s></button>
+                            <span class="md-toolbar-sep"></span>
+                            <button type="button" data-cmd="heading" title="标题">H</button>
+                            <button type="button" data-cmd="quote" title="引用">❝</button>
+                            <button type="button" data-cmd="ul" title="无序列表">•</button>
+                            <button type="button" data-cmd="ol" title="有序列表">1.</button>
+                            <span class="md-toolbar-sep"></span>
+                            <button type="button" data-cmd="link" title="链接">🔗</button>
+                            <button type="button" data-cmd="image" title="图片">🖼️</button>
+                            <button type="button" data-cmd="code" title="代码块">&lt;/&gt;</button>
+                            <button type="button" data-cmd="hr" title="分割线">—</button>
+                            <span class="md-toolbar-sep"></span>
+                            <button type="button" data-cmd="preview" title="切换预览" class="md-preview-btn">👁️ 预览</button>
+                        </div>
+                        <textarea id="noteContent" class="note-content-textarea" placeholder="支持 Markdown 语法...&#10;&#10;💡 可拖拽或粘贴图片/视频，自动上传"></textarea>
+                        <div id="notePreview" class="md-preview-panel" style="display:none;"></div>
+                    </div>
+                    <div class="md-status-bar">
+                        <span id="wordCount" class="md-word-count">0 字 · 0 行</span>
+                        <span class="md-hint">💡 支持拖拽/粘贴上传 · Markdown 语法</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>附件</label>
+                    <div class="attachment-upload-row">
+                        <label for="attachmentInput" class="file-input-label" id="attachmentDropZone">
+                            <span>📎 选择文件</span>
+                            <input type="file" id="attachmentInput" multiple>
+                        </label>
+                        <span class="attachment-hint">支持多选 · 拖拽到此处或粘贴到编辑器</span>
+                    </div>
+                    <div id="attachmentPreview" class="attachment-preview"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div id="noteError" class="error-msg"></div>
+                <div class="footer-actions">
+                    <button class="btn-cancel" onclick="closeNoteModal()">关闭</button>
+                    <button class="btn-confirm" onclick="saveNoteNow()">💾 保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 文件夹模态框 -->
+    <div id="folderModal" class="modal-overlay">
+        <div class="modal modal-small">
+            <h3 id="folderModalTitle">📂 新建文件夹</h3>
+            <div class="form-group">
+                <label>名称</label>
+                <input type="text" id="folderName" placeholder="文件夹名称" maxlength="50">
+            </div>
+            <div class="form-group">
+                <label>父文件夹</label>
+                <select id="folderParent"><option value="0">根目录</option></select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeFolderModal()">取消</button>
+                <button class="btn-confirm" onclick="saveFolder()">保存</button>
+            </div>
+            <div id="folderError" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- 提取码模态框 -->
+    <div id="codeModal" class="modal-overlay">
+        <div class="modal modal-small">
+            <h3 id="codeModalTitle">🔐 新建提取码</h3>
+            <div class="form-group">
+                <label>提取码</label>
+                <input type="text" id="codeValue" placeholder="例如：VIP2024" maxlength="32">
+            </div>
+            <div class="form-group">
+                <label>可使用次数</label>
+                <input type="number" id="codeMaxUses" min="1" value="10">
+            </div>
+            <div class="form-group">
+                <label>过期时间（留空则永久）</label>
+                <input type="datetime-local" id="codeExpires">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeCodeModal()">取消</button>
+                <button class="btn-confirm" onclick="saveCode()">保存</button>
+            </div>
+            <div id="codeError" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- 投稿详情模态框 -->
+    <div id="submissionDetailModal" class="modal-overlay">
+        <div class="modal modal-submission-detail">
+            <div class="modal-header">
+                <h3 id="submissionDetailTitle">投稿详情</h3>
+                <button class="btn-icon" onclick="closeSubmissionDetail()" title="关闭">✕</button>
+            </div>
+            <div class="modal-body" id="submissionDetailBody"></div>
+            <div class="modal-footer">
+                <div class="footer-actions">
+                    <button class="btn-cancel" onclick="closeSubmissionDetail()">关闭</button>
+                    <button class="btn-danger" id="rejectSubmissionBtn">❌ 拒绝</button>
+                    <button class="btn-confirm" id="approveSubmissionBtn">✅ 通过</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 选择文件夹模态框 -->
+    <div id="folderPickerModal" class="modal-overlay">
+        <div class="modal modal-small">
+            <h3>📂 选择目标文件夹</h3>
+            <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">笔记通过后将保存到所选文件夹</p>
+            <div class="form-group">
+                <label>目标文件夹</label>
+                <select id="folderPickerSelect"><option value="0">根目录</option></select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeFolderPicker()">取消</button>
+                <button class="btn-confirm" id="folderPickerConfirm">✅ 确认通过</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 拒绝理由模态框 -->
+    <div id="rejectModal" class="modal-overlay">
+        <div class="modal modal-small">
+            <h3>❌ 拒绝投稿</h3>
+            <div class="form-group">
+                <label>拒绝理由（可选，投稿人可见）</label>
+                <textarea id="rejectReason" rows="3" placeholder="例如：内容不符合要求、重复投稿..." style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;outline:none;"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeRejectModal()">取消</button>
+                <button class="btn-danger" id="rejectConfirmBtn">确认拒绝</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 投稿码模态框 -->
+    <div id="submissionCodeModal" class="modal-overlay">
+        <div class="modal modal-small">
+            <h3 id="submissionCodeModalTitle">🎫 新建投稿码</h3>
+            <div class="form-group">
+                <label>投稿码</label>
+                <input type="text" id="subCodeValue" placeholder="例如：TouGao2025" maxlength="64">
+            </div>
+            <div class="form-group">
+                <label>备注（给谁用）</label>
+                <input type="text" id="subCodeNote" placeholder="例如：张三" maxlength="200">
+            </div>
+            <div class="form-group">
+                <label>可使用次数（0 = 无限）</label>
+                <input type="number" id="subCodeMaxUses" min="0" value="0">
+            </div>
+            <div class="form-group">
+                <label>过期时间（留空则永久）</label>
+                <input type="datetime-local" id="subCodeExpires">
+            </div>
+            <div class="form-group">
+                <label>启用状态</label>
+                <select id="subCodeEnabled">
+                    <option value="1">启用</option>
+                    <option value="0">禁用</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeSubmissionCodeModal()">取消</button>
+                <button class="btn-confirm" onclick="saveSubmissionCode()">保存</button>
+            </div>
+            <div id="submissionCodeError" class="error-msg"></div>
+        </div>
+    </div>
+
+    <script src="/editor.js"></script>
+    <script src="/admin.js"></script>
+    <script src="/admin-update.js"></script>
+</body>
+</html>
