@@ -1,5 +1,6 @@
 // db/connection.js
-require('dotenv').config();
+// 零依赖 .env 加载（dotenv 缺失时也能工作，保证运维脚本在装依赖前可用）
+require('../utils/env').loadEnv();
 const path = require('path');
 const fs = require('fs');
 

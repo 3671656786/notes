@@ -21,20 +21,30 @@ while true; do
   echo "   8) 开启维护模式"
   echo "   9) 关闭维护模式"
   echo "  10) 在线更新代码（从 GitHub 拉取，不覆盖数据）"
-  echo "  11) 回滚更新"
+  echo "  11) 补全缺失代码文件（不覆盖已有）"
+  echo "  12) 回滚更新"
   echo "   0) 退出"
   echo ""
   echo "  ───────────────────────────────────────"
   echo "   PM2: pm2 start ecosystem.config.js"
-  echo "   端口: 35525"
+  echo "   端口: 35525（主站） / 35530（投稿站）"
   echo "  ═══════════════════════════════════════"
   echo ""
-  printf "请选择 [0-9]: "
+  printf "请选择: "
   read -r choice
   echo ""
 
   case "$choice" in
-    1) node scripts/control.js start ;;
+    1)
+      # 「启动服务（自动安装依赖）」：先确保依赖存在，避免 control.js 自身或服务因缺包失败
+      if [ ! -d node_modules ] || [ ! -d node_modules/express ]; then
+        echo "检测到依赖缺失，正在安装（npm install --omit=dev）..."
+        npm install --omit=dev || { echo "❌ 依赖安装失败，请检查网络后重试"; read -r -p "按回车返回菜单..." _; continue; }
+        echo "✅ 依赖安装完成"
+        echo ""
+      fi
+      node scripts/control.js start
+      ;;
     2) node scripts/control.js stop ;;
     3) node scripts/control.js restart ;;
     4) node scripts/control.js status; echo ""; node scripts/db-snapshot.js check ;;
@@ -54,9 +64,10 @@ while true; do
       node scripts/auto-update.js pull
       echo ""
       read -r -p "立即重启服务？[y/N]: " ans
-      [ "$ans" = "y" ] || [ "$ans" = "Y" ] && node scripts/control.js restart
+      if [ "$ans" = "y" ] || [ "$ans" = "Y" ]; then node scripts/control.js restart; fi
       ;;
-    11)
+    11) node scripts/auto-update.js fill ;;
+    12)
       node scripts/auto-update.js rollback
       node scripts/control.js restart
       ;;

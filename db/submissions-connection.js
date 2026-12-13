@@ -1,5 +1,6 @@
 // db/submissions-connection.js
-require('dotenv').config();
+// 零依赖 .env 加载（dotenv 缺失时也能工作）
+require('../utils/env').loadEnv();
 const path = require('path');
 const fs = require('fs');
 

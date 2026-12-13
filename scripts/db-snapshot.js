@@ -12,7 +12,8 @@
 //   node scripts/db-snapshot.js check               检查 WAL 状态
 
 require('../utils/bootstrap');
-require('dotenv').config();
+// 零依赖加载 .env：运维脚本在 npm install 之前也要能运行
+require('../utils/env').loadEnv();
 
 const path = require('path');
 const fs = require('fs');

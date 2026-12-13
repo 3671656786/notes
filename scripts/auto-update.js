@@ -46,17 +46,17 @@ const DEFAULT_CONFIG = {
     codeDirs: [
         'public', 'db', 'routes', 'middleware', 'services', 'utils', 'scripts'
     ],
-    // 允许同步的根目录代码文件
+    // 允许同步的根目录代码文件（含一键脚本，确保 pull 能更新它们）
     codeFiles: [
         'server.js', 'submit-site.js', 'server-pm2.js', 'ecosystem.config.js',
-        'maintenance.js', 'nginx-sites-example.conf', 'package.json'
+        'maintenance.js', 'nginx-sites-example.conf', 'package.json', 'package-lock.json',
+        'onekey.sh', 'onekey.bat', 'install.sh', 'install.bat'
     ],
     // 永不触碰（相对路径 / 通配），双保险：即使出现在 codeDirs 也排除
     protectedPatterns: [
         '*.db', '*.db-wal', '*.db-shm', '.env', 'maintenance.json',
         'uploads', 'logs', 'db-snapshot', 'node_modules', '.git', '.workbuddy',
-        'onekey.bat', 'onekey.sh', 'star.bat', 'update-config.json',
-        '.update-backup'
+        'update-config.json', '.update-backup'
     ]
 };
 function loadConfig() {

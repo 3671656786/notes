@@ -20,7 +20,8 @@ if "%choice%"=="7" goto RESTORE
 if "%choice%"=="8" goto MAINTON
 if "%choice%"=="9" goto MAINTOFF
 if "%choice%"=="10" goto UPDATE
-if "%choice%"=="11" goto ROLLBACK
+if "%choice%"=="11" goto FILL
+if "%choice%"=="12" goto ROLLBACK
 if "%choice%"=="0" exit /b
 goto MENU
 
@@ -29,6 +30,12 @@ node scripts/auto-update.js pull
 echo.
 set /p doRestart=Restart service now? [y/N]:
 if /i "%doRestart%"=="y" node scripts/control.js restart
+echo.
+pause
+goto MENU
+
+:FILL
+node scripts/auto-update.js fill
 echo.
 pause
 goto MENU
@@ -42,6 +49,17 @@ pause
 goto MENU
 
 :START
+if not exist "node_modules\express" (
+    echo  Dependencies missing, installing ^(npm install --omit=dev^)...
+    call npm install --omit=dev
+    if errorlevel 1 (
+        echo  [FAIL] npm install failed.
+        pause
+        goto MENU
+    )
+    echo  [OK] Dependencies installed.
+    echo.
+)
 node scripts/control.js start
 echo.
 pause

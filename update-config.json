@@ -20,7 +20,11 @@
     "maintenance.js",
     "nginx-sites-example.conf",
     "package.json",
-    "package-lock.json"
+    "package-lock.json",
+    "onekey.sh",
+    "onekey.bat",
+    "install.sh",
+    "install.bat"
   ],
   "protectedPatterns": [
     "*.db",
@@ -34,9 +38,6 @@
     "node_modules",
     ".git",
     ".workbuddy",
-    "onekey.bat",
-    "onekey.sh",
-    "star.bat",
     "update-config.json",
     ".update-backup"
   ]

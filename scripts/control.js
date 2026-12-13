@@ -8,7 +8,8 @@
 //   - pm2 只作为可选；本地默认用 server.js 前台直连（本地不需要 pm2）。
 
 require('../utils/bootstrap');
-require('dotenv').config();
+// 零依赖加载 .env：即使还没 npm install（无 dotenv）也能读到 PORT 等配置
+require('../utils/env').loadEnv();
 
 const path = require('path');
 const fs = require('fs');

@@ -439,9 +439,7 @@ grep 'script:' ecosystem.config.js
 
 然后 `pm2 delete suixin-notes && pm2 start ecosystem.config.js`。
 
-### Q2.1: `pm2 start` 报 `File ecosystem.config.js malformed` / `SyntaxError: Unexpected string`
-
-**原因**：`ecosystem.config.js` 被手动改坏了（常见于把日志路径改成宝塔路径时多留了旧代码片段，例如把 `path.join(__dirname,'logs','pm2-error.log')` 改成了 `"/www/wwwlogs/pm2/xxx/err.log", 'logs', 'pm2-error.log'),`，括号/引号不匹配）。
+### Q2.1: `pm2 start` 报 `File ecosystem.config.js malformed` / `SyntaxError: Unexpected string`**原因**：`ecosystem.config.js` 被手动改坏了（常见于把日志路径改成宝塔路径时多留了旧代码片段，例如把 `path.join(__dirname,'logs','pm2-error.log')` 改成了 `"/www/wwwlogs/pm2/xxx/err.log", 'logs', 'pm2-error.log'),`，括号/引号不匹配）。
 
 **解决**：不要手改路径，用环境变量 `PM2_LOG_DIR`；配置坏了一键修复：
 
@@ -488,6 +486,20 @@ grep GITHUB_TOKEN .env              # 应为 GITHUB_TOKEN=ghp_xxx
 node scripts/auto-update.js check
 
 # 网络受限时切换到 gh-proxy 源（管理面板或改 update-config.json 的 source 为 proxy）
+```
+
+### Q6: 运行一键脚本报 `Cannot find module 'dotenv'`
+
+**原因**：服务器还没 `npm install`，但运维脚本需要读 `.env`。旧版本 `control.js` 硬依赖 dotenv，导致「装依赖之前的脚本自己先崩」的死锁。
+
+**说明**：v1.0.3 起运维脚本改用零依赖 `.env` 加载器（`utils/env.js`），即使没装依赖也能运行。一键脚本选项 1 也会先自动安装依赖。
+
+**若仍遇到**（旧版本）：
+
+```bash
+cd /opt/suixin-notes
+npm install --omit=dev      # 先装依赖
+./onekey.sh                 # 再运行
 ```
 
 ---
