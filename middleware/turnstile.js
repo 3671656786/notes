@@ -23,7 +23,9 @@ const IS_CN = REGION === 'cn' || REGION === 'china';
 const CF_HOST = IS_CN ? 'china.challenges.cloudflare.com' : 'challenges.cloudflare.com';
 const VERIFY_URL = `https://${CF_HOST}/turnstile/v0/siteverify`;
 const SCRIPT_URL = `https://${CF_HOST}/turnstile/v0/api.js`;
-const SESSION_TTL = 12 * 60 * 60 * 1000; // 验证有效期 12 小时
+// 页面级验证有效期：30 分钟「闲置」过期（活跃访问自动续期，与 session 30 分钟对齐）
+const SESSION_TTL = 30 * 60 * 1000;
+const VERIFY_REFRESH_AFTER = 60 * 1000; // 距上次续期超过 60s 才写 session，避免每次请求都写
 
 if (ENABLED) {
     console.log(`🛡️  Cloudflare Turnstile 人机验证已启用 (区域: ${IS_CN ? 'China' : '全球'})`);
@@ -70,9 +72,15 @@ function isVerified(req) {
     if (!ENABLED) return true;
     const v = req.session && req.session.turnstileVerified;
     if (!v) return false;
-    if (v.expiresAt && Date.now() > v.expiresAt) {
+    const now = Date.now();
+    if (v.expiresAt && now > v.expiresAt) {
         if (req.session) req.session.turnstileVerified = null;
         return false;
+    }
+    // 滑动续期：30 分钟指「超过 30 分钟没有访问」，有访问就顺延
+    if (now - (v.at || 0) > VERIFY_REFRESH_AFTER) {
+        v.at = now;
+        v.expiresAt = now + SESSION_TTL;
     }
     return true;
 }
@@ -133,7 +141,7 @@ function apiGuard(req, res, next) {
 }
 
 // ===== 动作级授权：针对敏感操作单独验证，有效期 5 分钟 =====
-// 场景：附件下载、提取码查询、投稿站查询/提交等，避免页面级 12 小时授权被复用滥用。
+// 场景：附件下载、提取码查询、投稿站查询/提交等，避免页面级授权被复用滥用。
 const ACTION_TTL = 5 * 60 * 1000;
 
 function grantAction(req, action) {
@@ -261,7 +269,7 @@ function globalGuard(req, res, next) {
     const p = req.path;
     if (isWhitelisted(p)) return next();
 
-    // 动作级授权（5 分钟）可直接放行其对应接口，避免与页面级 12 小时授权耦合
+    // 动作级授权（5 分钟）可直接放行其对应接口，避免与页面级授权耦合
     const act = actionForPath(p);
     if (act && hasAction(req, act)) return next();
 
