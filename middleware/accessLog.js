@@ -45,6 +45,8 @@ setInterval(() => {
 
 // ===== 请求分类 =====
 function classifyPath(path) {
+    // 笔记里的图片/视频等附件（含静态直出）也计入流量
+    if (/^\/uploads\//.test(path)) return 'attachment';
     if (/^\/api\/attachments\/\d+\/preview/.test(path)) return 'preview';
     if (/^\/api\/attachments\/\d+\/download/.test(path)) return 'download';
     if (path.startsWith('/api/')) return 'api';
@@ -60,6 +62,8 @@ function isPageVisit(kind) {
 // ===== 跳过规则 =====
 function shouldSkip(path) {
     if (!path) return true;
+    // 附件目录下的图片/视频必须计流量，不能按扩展名跳过
+    if (/^\/uploads\//.test(path)) return false;
     if (/\.(css|js|png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|eot|map)(\?.*)?$/i.test(path)) return true;
     if (path === '/favicon.ico' || path === '/robots.txt') return true;
     if (path === '/api/me') return true;
@@ -108,6 +112,12 @@ function middleware(req, res, next) {
     };
 
     res.on('finish', () => {
+        // sendFile / res.download 由流直接写 socket，不经过上面的 write/end 钩子，
+        // 用 Content-Length 兜底，保证图片/视频/附件流量不被漏计
+        if (bytes === 0) {
+            const cl = parseInt(res.getHeader('content-length'), 10);
+            if (!isNaN(cl) && cl > 0) bytes = cl;
+        }
         const countThisVisit = isPageVisit(kind) && shouldCountVisit(ip, path);
 
         let entry = pendingStats.get(ip);
@@ -142,6 +152,10 @@ function middleware(req, res, next) {
         if (kind === 'preview') {
             entry.preview_count += 1;
             entry.preview_bytes += bytes;
+        } else if (kind === 'attachment') {
+            // 附件直出（笔记内嵌图片/视频）：计入下载流量
+            entry.download_count += 1;
+            entry.download_bytes += bytes;
         } else if (kind === 'download') {
             entry.download_count += 1;
             entry.download_bytes += bytes;

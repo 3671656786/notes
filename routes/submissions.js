@@ -3,6 +3,7 @@
 
 const express = require('express');
 const router = express.Router();
+const turnstile = require('../middleware/turnstile');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -213,7 +214,7 @@ function performResubmit({ sid, sub, title, content, submitter_name, submitter_c
 }
 
 // ==================== 1. 验证投稿码 ====================
-router.post('/api/submission/verify-code', (req, res) => {
+router.post('/api/submission/verify-code', turnstile.requireAction('submit-code'), (req, res) => {
     const ip = getClientIp(req);
     if (!checkRateLimit('verify:' + ip, 5, 60 * 1000)) {
         return res.status(429).json({ success: false, message: '尝试过于频繁，请稍后再试' });
@@ -365,7 +366,7 @@ router.post('/api/submission/upload', requireSubmissionAccess, (req, res, next) 
 });
 
 // ==================== 6. 提交新投稿 ====================
-router.post('/api/submission/submit', requireSubmissionAccess, (req, res) => {
+router.post('/api/submission/submit', turnstile.requireAction('submit'), requireSubmissionAccess, (req, res) => {
     const ip = getClientIp(req);
 
     try {
@@ -534,7 +535,7 @@ router.post('/api/submission/submit', requireSubmissionAccess, (req, res) => {
 });
 
 // ==================== 7. 用查询码查询投稿状态 ====================
-router.post('/api/submission/query-status', (req, res) => {
+router.post('/api/submission/query-status', turnstile.requireAction('submit-status'), (req, res) => {
     const ip = getClientIp(req);
     if (!checkRateLimit('qstatus:' + ip, 30, 60 * 1000)) {
         return res.status(429).json({ success: false, message: '查询过于频繁，请稍后再试' });

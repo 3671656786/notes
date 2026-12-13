@@ -71,7 +71,8 @@ const sessionMiddleware = session({
         secure: false,
         httpOnly: true,
         sameSite: 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000
+        // 会话有效期 30 分钟（rolling=true 表示「30 分钟无访问」才过期，活跃时自动续期）
+        maxAge: 30 * 60 * 1000
     }
 });
 app.use(sessionMiddleware);
@@ -93,10 +94,14 @@ if (!fs.existsSync(UPLOADS_NOTES_DIR_SERVER)) {
 }
 app.use('/uploads/notes_files', express.static(UPLOADS_NOTES_DIR_SERVER, {
     setHeaders: (res) => {
-        res.setHeader('Cache-Control', 'private, max-age=3600');
+        // 附件文件名含时间戳+随机串，同 URL 内容永不变化 → 永久强缓存，回访不再耗流量
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
         res.setHeader('X-Content-Type-Options', 'nosniff');
-    }
+    },
+    etag: true,
+    lastModified: true,
+    immutable: true
 }));
 
 // ==================== 路由 ====================

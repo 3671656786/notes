@@ -132,9 +132,66 @@ function apiGuard(req, res, next) {
     });
 }
 
+// ===== 动作级授权：针对敏感操作单独验证，有效期 5 分钟 =====
+// 场景：附件下载、提取码查询、投稿站查询/提交等，避免页面级 12 小时授权被复用滥用。
+const ACTION_TTL = 5 * 60 * 1000;
+
+function grantAction(req, action) {
+    if (!req.session) return false;
+    req.session.tsActions = req.session.tsActions || {};
+    req.session.tsActions[action] = Date.now() + ACTION_TTL;
+    return true;
+}
+
+function hasAction(req, action) {
+    const m = req.session && req.session.tsActions;
+    return !!(m && m[action] && m[action] > Date.now());
+}
+
+/** 中间件工厂：要求某动作已验证 */
+function requireAction(action) {
+    return (req, res, next) => {
+        if (!ENABLED) return next();                       // 未配置密钥 → 自动回退放行
+        if (SKIP_LOCAL && isLocalDirect(req)) return next(); // 本机调试放行
+        if (hasAction(req, action)) return next();
+        return res.status(403).json({
+            success: false, needTurnstile: true, action,
+            message: '请先完成人机验证'
+        });
+    };
+}
+
+/** 动作授权：前端拿到 token 后调用，校验通过则授予该动作 5 分钟 */
+async function grantHandler(req, res) {
+    if (!ENABLED) return res.json({ success: true, enabled: false });
+    const action = String((req.body && req.body.action) || '').trim();
+    const token = (req.body && req.body.token) || (req.query && req.query.token);
+    const allowed = ['download', 'code-query', 'submit-code', 'submit-status', 'submit'];
+    if (!allowed.includes(action)) {
+        return res.status(400).json({ success: false, message: '未知的操作类型' });
+    }
+    const result = await verifyToken(token, req);
+    if (!result.success) {
+        return res.status(400).json({ success: false, message: '人机验证失败，请重试', codes: result.codes || [] });
+    }
+    if (!req.session) return res.status(500).json({ success: false, message: '会话不可用' });
+    grantAction(req, action);
+    return res.json({ success: true, action, ttl: ACTION_TTL });
+}
+
+/**
+ * 把这些路由标记为需要在同一会话内先通过动作验证。
+ * 用法：turnstile.protectApi(app, 'POST', '/api/xxx', 'download')
+ */
+function protectApi(app, method, pathPattern, action) {
+    const mw = requireAction(action);
+    app[method.toLowerCase()](pathPattern, mw);
+}
+
 function registerRoutes(app) {
     app.get('/api/turnstile/config', configHandler);
     app.post('/api/turnstile/verify', verifyHandler);
+    app.post('/api/turnstile/grant', grantHandler);
     app.get('/api/turnstile/status', statusHandler);
 }
 
@@ -173,12 +230,27 @@ function isHtmlPage(p) {
  * - 页面请求：未验证返回验证页
  * - 内容 API：未验证返回 403 + needVerify
  */
+
+/** 路径 → 动作 映射：动作授权在 5 分钟内可放行对应接口 */
+function actionForPath(p) {
+    if (/^\/api\/attachments\/\d+\/download$/.test(p)) return 'download';
+    if (p === '/api/codes/query') return 'code-query';
+    if (p === '/api/submission/verify-code') return 'submit-code';
+    if (p === '/api/submission/query-status') return 'submit-status';
+    if (p === '/api/submission/submit') return 'submit';
+    return null;
+}
+
 function globalGuard(req, res, next) {
     if (!ENABLED || isVerified(req)) return next();
     // 本地直连跳过验证（Nginx 反代的公网请求不会被误判）
     if (SKIP_LOCAL && isLocalDirect(req)) return next();
     const p = req.path;
     if (isWhitelisted(p)) return next();
+
+    // 动作级授权（5 分钟）可直接放行其对应接口，避免与页面级 12 小时授权耦合
+    const act = actionForPath(p);
+    if (act && hasAction(req, act)) return next();
 
     if (isProtectedApi(p) || p.startsWith('/api/')) {
         return res.status(403).json({
@@ -200,10 +272,15 @@ module.exports = {
     SITE_KEY,
     SCRIPT_URL,
     IS_CN,
+    ACTION_TTL,
     registerRoutes,
     globalGuard,
     pageGuard,
     apiGuard,
     isVerified,
-    verifyToken
+    verifyToken,
+    grantAction,
+    hasAction,
+    requireAction,
+    protectApi
 };

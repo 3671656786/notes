@@ -1,6 +1,7 @@
 // routes/attachments.js
 const express = require('express');
 const router = express.Router();
+const turnstile = require('../middleware/turnstile');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -63,7 +64,7 @@ router.post('/api/attachments/upload', isAdmin, upload.array('files', 20), (req,
 });
 
 // 公开：下载（必须提取码）
-router.post('/api/attachments/:id/download', optionalAdmin, (req, res) => {
+router.post('/api/attachments/:id/download', turnstile.requireAction('download'), optionalAdmin, (req, res) => {
     const id = parseInt(req.params.id);
     if (!id) return res.status(400).json({ success: false, message: '无效ID' });
 

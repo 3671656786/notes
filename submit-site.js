@@ -81,9 +81,13 @@ function createSubmitApp(deps) {
     }
     app.use('/uploads/submissions', express.static(UPLOADS_SUBMISSIONS_DIR, {
         setHeaders: (res) => {
-            res.setHeader('Cache-Control', 'private, max-age=3600');
+            // 投稿附件同样：文件名唯一 → 永久强缓存
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
             res.setHeader('X-Content-Type-Options', 'nosniff');
-        }
+        },
+        etag: true,
+        lastModified: true,
+        immutable: true
     }));
 
     // ---- 投稿相关 API（唯一开放的接口面）----

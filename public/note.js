@@ -546,7 +546,8 @@ window.requestDownload = async function(id) {
     setTimeout(() => document.getElementById('codeInput').focus(), 100);
 };
 
-function triggerDownload(id, code) {
+async function triggerDownload(id, code) {
+    if (window.TSAction && !(await TSAction.ensure('download'))) return;
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = '/api/attachments/' + id + '/download';
@@ -576,11 +577,22 @@ window.submitCode = async function() {
         return;
     }
     try {
-        const res = await fetch('/api/attachments/' + currentAttachmentId + '/download', {
+        let res = await fetch('/api/attachments/' + currentAttachmentId + '/download', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ code })
         });
+        if (res.status === 403 && window.TSAction) {
+            const j = await res.clone().json().catch(() => ({}));
+            if (j && j.needTurnstile) {
+                if (!(await TSAction.ensure('download'))) return;
+                res = await fetch('/api/attachments/' + currentAttachmentId + '/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+            }
+        }
         if (res.ok) {
             const blob = await res.blob();
             const url = URL.createObjectURL(blob);

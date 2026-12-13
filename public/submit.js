@@ -170,6 +170,10 @@
         verifyBtn.textContent = '验证中...';
         verifyError.textContent = '';
         try {
+            if (window.TSAction && !(await TSAction.ensure('submit-code'))) {
+                verifyError.textContent = '已取消验证';
+                return;
+            }
             const res = await fetch('/api/submission/verify-code', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -351,6 +355,7 @@
         }
 
         try {
+            if (window.TSAction && !(await TSAction.ensure('submit'))) return;
             const res = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -758,6 +763,10 @@
         queryStatusResult.innerHTML = '<div style="text-align:center;padding:16px;color:#6b7280;">⟳ 查询中...</div>';
 
         try {
+            if (window.TSAction && !(await TSAction.ensure('submit-status'))) {
+                queryStatusResult.innerHTML = '<div class="query-status not-found"><div class="query-status-title">已取消验证</div></div>';
+                return;
+            }
             const res = await fetch('/api/submission/query-status', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

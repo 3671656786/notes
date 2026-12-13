@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db/connection');
+const turnstile = require('../middleware/turnstile');
 const { isAdmin } = require('../middleware/auth');
 const { isExpired } = require('../utils/time');
 const { getClientIp } = require('../utils/ip');
@@ -31,7 +32,7 @@ setInterval(() => {
 }, 5 * 60 * 1000).unref();
 
 // ========== 公开：查询提取码状态（无需登录） ==========
-router.post('/api/codes/query', (req, res) => {
+router.post('/api/codes/query', turnstile.requireAction('code-query'), (req, res) => {
     const ip = getClientIp(req);
     if (!checkQueryRateLimit(ip)) {
         return res.status(429).json({ success: false, message: '查询过于频繁，请稍后再试' });

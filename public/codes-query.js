@@ -107,6 +107,10 @@
         }
         showLoading();
         try {
+            if (window.TSAction && !(await TSAction.ensure('code-query'))) {
+                showError('已取消验证');
+                return;
+            }
             const res = await fetch('/api/codes/query', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
