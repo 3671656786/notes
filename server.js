@@ -132,7 +132,7 @@ app.get('/submit',   (req, res) => {
 });
 
 // ==================== 投稿专用站（独立 app，同进程共享数据库）====================
-// 端口 35530，域名 notes.xiaoxiaoqi.xyz 由 Nginx 反代到此端口
+// 端口 35530，由 Nginx 反代投稿域名到此端口
 // 根路径 / 直达投稿页；仅开放投稿相关接口，不暴露笔记/管理等主站能力
 const { createSubmitApp } = require('./submit-site');
 const submitApp = createSubmitApp({
@@ -172,7 +172,7 @@ async function start() {
         console.log('  📝  随心云笔记 - 独立版');
         console.log('═══════════════════════════════════════');
         console.log(`  🚀 主站:   http://localhost:${PORT}`);
-        console.log(`  📬 投稿站: http://localhost:${SUBMIT_PORT}  (notes.xiaoxiaoqi.xyz)`);
+        console.log(`  📬 投稿站: http://localhost:${SUBMIT_PORT}`);
         console.log(`  👤 管理员: ${process.env.ADMIN_USERNAME || 'admin'}`);
         console.log(`  🔐 密码已从 .env 读取`);
         console.log(`  📊 访问统计: 开启`);

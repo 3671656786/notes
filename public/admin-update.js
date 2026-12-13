@@ -32,7 +32,7 @@
     }
 
     function buttonsDisabled(disabled) {
-        ['updateCheckBtn', 'updatePullBtn', 'updateRestartBtn', 'updateRollbackBtn'].forEach(function (id) {
+        ['updateCheckBtn', 'updatePullBtn', 'updateRestartBtn', 'updateFillBtn', 'updateRollbackBtn'].forEach(function (id) {
             var b = $(id);
             if (b) b.disabled = disabled;
         });
@@ -112,6 +112,11 @@
     $('updateRestartBtn')?.addEventListener('click', function () {
         if (!confirm('确定更新代码并重启服务？\n\n重启期间服务会短暂中断。')) return;
         runAction('pull', { restart: true });
+    });
+
+    $('updateFillBtn')?.addEventListener('click', function () {
+        if (!confirm('补全缺失的代码文件？\n\n只新增本地没有的文件，不覆盖任何已有文件，不动数据。')) return;
+        runAction('fill');
     });
 
     $('updateRollbackBtn')?.addEventListener('click', function () {

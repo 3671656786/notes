@@ -43,6 +43,23 @@ npm -v
 
 ## 2. 下载代码（自动脚本一键安装）
 
+### 方式 0：一行命令全自动（最简）
+
+```bash
+# 默认安装到 /opt/suixin-notes
+curl -fsSL https://raw.githubusercontent.com/3671656786/notes/main/install.sh | sudo bash
+
+# 自定义目录
+curl -fsSL https://raw.githubusercontent.com/3671656786/notes/main/install.sh | sudo bash -s -- /opt/my-notes
+
+# 私有仓库 / 解除 60次限制
+GITHUB_TOKEN=ghp_xxx sudo -E bash -c 'curl -fsSL https://raw.githubusercontent.com/3671656786/notes/main/install.sh | bash'
+```
+
+脚本自动完成：检查 git/Node → 克隆或更新代码 → 生成 `.env`（不覆盖）→ 安装依赖 → 输出启动提示。**重复运行安全**：检测到已有仓库走更新，`--hard reset` 到远程版本但保留 `.env`、`*.db`、`uploads/` 等数据。
+
+Windows 对应脚本 `install.bat`（双击即可，纯英文提示避免编码问题）。
+
 ### 方式 A：从 GitHub 克隆（推荐）
 
 ```bash
@@ -56,20 +73,22 @@ npm install --omit=dev
 
 ### 方式 B：配置 GitHub Token 后克隆（私有仓库）
 
-如果仓库是私有的，用 Token 认证：
+如果仓库是私有的，或想解除 GitHub 匿名访问 **60 次/小时**的限制，用 Token 认证。Token 统一放在 `.env` 的 `GITHUB_TOKEN`：
 
 ```bash
-# 把 Token 存入密钥文件（脚本会自动读取）
-sudo mkdir -p /opt/suixin-notes/.workbuddy/GitHub
-echo 'ghp_你的Token' | sudo tee /opt/suixin-notes/.workbuddy/GitHub/GitHub.json
-sudo chmod 600 /opt/suixin-notes/.workbuddy/GitHub/GitHub.json
-
-# 用 Token 克隆
 cd /opt
-sudo git clone https://ghp_你的Token@github.com/3671656786/notes.git suixin-notes
+sudo git clone https://github.com/3671656786/notes.git suixin-notes
 cd suixin-notes
+
+# 生成 .env 并填入 Token
+sudo cp .env.example .env
+sudo nano .env
+# 设置: GITHUB_TOKEN=ghp_你的Token
+
 npm install --omit=dev
 ```
+
+> Token 在 [GitHub Settings → Tokens](https://github.com/settings/tokens) 生成，需勾选 `repo` 权限。填入 `.env` 后，在线更新会自动读取，**不再需要任何外部密钥文件**——换机器只需复制 `.env`。
 
 ### 一键安装脚本
 
@@ -252,8 +271,8 @@ sudo systemctl reload nginx
 ```
 
 样例包含两个 server 块：
-- `note.xiaoxiaoqi.xyz` → `127.0.0.1:35525`（主站）
-- `notes.xiaoxiaoqi.xyz` → `127.0.0.1:35530`（投稿站）
+- `note.your-domain.com` → `127.0.0.1:35525`（主站）
+- `submit.your-domain.com` → `127.0.0.1:35530`（投稿站）
 
 **关键点**：反代必须传递真实 IP（投稿归属、访问统计、限流都依赖）：
 
@@ -268,7 +287,7 @@ client_max_body_size 110m;   # 投稿附件最大 100MB
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d note.xiaoxiaoqi.xyz -d notes.xiaoxiaoqi.xyz
+sudo certbot --nginx -d note.your-domain.com -d submit.your-domain.com
 ```
 
 certbot 会自动修改 Nginx 配置并配置证书自动续期。
@@ -284,8 +303,8 @@ certbot 会自动修改 Nginx 配置并配置证书自动续期。
 在域名服务商添加 A 记录：
 
 ```
-note.xiaoxiaoqi.xyz    → 服务器公网 IP
-notes.xiaoxiaoqi.xyz   → 服务器公网 IP
+note.your-domain.com    → 服务器公网 IP
+submit.your-domain.com   → 服务器公网 IP
 ```
 
 ### Turnstile 配置
@@ -293,8 +312,8 @@ notes.xiaoxiaoqi.xyz   → 服务器公网 IP
 1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com) → Turnstile → 创建 Widget
 2. 区域选择：海外服务器选 **Rest of World**（`.env` 里 `TURNSTILE_REGION=global`）；中国区选 China
 3. **在 widget 的"允许的域名"里添加两个域名**：
-   - `note.xiaoxiaoqi.xyz`
-   - `notes.xiaoxiaoqi.xyz`
+   - `note.your-domain.com`
+   - `submit.your-domain.com`
 4. 把 Site Key 和 Secret Key 填入 `.env`，重启服务
 
 > 一个 widget 可绑定多个域名，不用为投稿站单独新建。
@@ -322,11 +341,9 @@ notes.xiaoxiaoqi.xyz   → 服务器公网 IP
 
 登录管理后台 → 「在线更新」标签页 → 选择代码源 → 检查/拉取/重启/回滚，实时日志。
 
-代码源四选一：
-- **GitHub Token**：读取 `.workbuddy/GitHub/GitHub.json`（推荐）
-- **SSH**：服务器 SSH 密钥
+代码源二选一：
+- **GitHub Token**：从 `.env` 的 `GITHUB_TOKEN` 读取（推荐，解除 60次/小时限制）
 - **GH-Proxy**：`gh-proxy.com` 加速代理（网络受限时）
-- **HTTPS**：匿名访问（仅公开仓库）
 
 ### 方式 B：命令行
 
@@ -346,14 +363,13 @@ node scripts/auto-update.js config             # 查看配置
 ```json
 {
   "source": "token",
-  "tokenFile": ".workbuddy/GitHub/GitHub.json",
   "repoHttps": "https://github.com/3671656786/notes.git",
   "proxyPrefix": "https://gh-proxy.com/",
   "branch": "main"
 }
 ```
 
-Token 文件内容可以是纯 `ghp_xxx` 字符串，也可以是 `{"token":"ghp_xxx"}`。
+Token 在 `.env` 里配置：`GITHUB_TOKEN=ghp_xxx`。无需任何外部密钥文件。
 
 ---
 
@@ -430,15 +446,15 @@ curl http://127.0.0.1:35530/api/submission/diag-ip
 
 **原因**：Turnstile widget 没绑定该域名，或验证 cookie 过期（12 小时）。
 
-**解决**：在 Cloudflare widget 的允许域名里添加 `note.xiaoxiaoqi.xyz` 和 `notes.xiaoxiaoqi.xyz`。
+**解决**：在 Cloudflare widget 的允许域名里添加 `note.your-domain.com` 和 `submit.your-domain.com`。
 
 ### Q5: 在线更新拉取失败
 
 **排查**：
 
 ```bash
-# Token 源：确认密钥文件存在且格式正确
-cat .workbuddy/GitHub/GitHub.json    # 应为 ghp_ 开头的 token
+# Token 源：确认 .env 中配置了 GITHUB_TOKEN
+grep GITHUB_TOKEN .env              # 应为 GITHUB_TOKEN=ghp_xxx
 
 # 测试仓库可达
 node scripts/auto-update.js check

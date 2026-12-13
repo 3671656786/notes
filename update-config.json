@@ -1,7 +1,5 @@
 {
   "source": "token",
-  "tokenFile": ".workbuddy/GitHub/GitHub.json",
-  "repo": "git@github.com:3671656786/notes.git",
   "repoHttps": "https://github.com/3671656786/notes.git",
   "proxyPrefix": "https://gh-proxy.com/",
   "branch": "main",

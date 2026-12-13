@@ -19,7 +19,7 @@
                     │  TLS终止 + 反代 + 传真实IP  │
                     └──────────┬──────────────────┘
                                │
-              note.xiaoxiaoqi.xyz   notes.xiaoxiaoqi.xyz
+              note.your-domain.com   submit.your-domain.com
                        │                    │
                    :35525              :35530
                     └──────────┬─────────────┘
@@ -64,23 +64,36 @@
 - npm（随 Node 安装）
 - 可选：pm2（进程守护）、Nginx（反向代理 + HTTPS）
 
-### 本地运行（Windows / Linux 通用）
+### 一键安装（推荐）
+
+**Linux**（一行命令完成克隆+装依赖）：
 
 ```bash
-# 1. 安装依赖
+curl -fsSL https://raw.githubusercontent.com/3671656786/notes/main/install.sh | sudo bash
+# 指定目录: ... | sudo bash -s -- /opt/my-notes
+# 私有仓库: GITHUB_TOKEN=ghp_xxx bash -c 'curl -fsSL .../install.sh | bash'
+```
+
+**Windows**：下载 `install.bat` 双击运行，或：
+
+```powershell
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/3671656786/notes/main/install.bat -OutFile install.bat
+.\install.bat
+```
+
+两个脚本都会自动克隆代码、生成 `.env`、安装依赖，且**保留已有数据**。
+
+### 手动运行（Windows / Linux 通用）
+
+```bash
 npm install --omit=dev
-
-# 2. 配置环境变量
-cp .env.example .env
-# 编辑 .env，至少修改 ADMIN_PASSWORD 与 SESSION_SECRET
-
-# 3. 启动（同进程双端口）
+cp .env.example .env       # 编辑 .env 设置密码与 GITHUB_TOKEN
 node server.js
 # 主站:   http://localhost:35525
 # 投稿站: http://localhost:35530
 ```
 
-Windows 用户可直接双击 `onekey.bat`，选择菜单操作。
+Windows 用户也可双击 `onekey.bat` 用菜单操作。
 
 ---
 

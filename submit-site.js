@@ -1,7 +1,7 @@
 // submit-site.js
 // 投稿专用站点（独立 Express app，与主站同进程共享数据库/会话/中间件）
 //
-// 端口：SUBMIT_PORT（默认 35530），域名 notes.xiaoxiaoqi.xyz 由 Nginx 反代到此端口
+// 端口：SUBMIT_PORT（默认 35530），投稿域名由 Nginx 反代到此端口
 // 根路径 / 直达投稿页（无需输入 /submit）
 // 仅开放投稿相关路由，主站的笔记/管理/文件夹等接口在此站点一律不暴露
 //

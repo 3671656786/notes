@@ -14,6 +14,7 @@
 //   node scripts/auto-update.js check         检查是否有新版本
 //   node scripts/auto-update.js pull          拉取并更新（不重启）
 //   node scripts/auto-update.js pull --restart 拉取更新并重启服务
+//   node scripts/auto-update.js fill           补全缺失代码文件（不覆盖已有）
 //   node scripts/auto-update.js rollback       回滚到上次更新前
 //   node scripts/auto-update.js config         查看当前配置
 
@@ -25,20 +26,19 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const IS_WIN = process.platform === 'win32';
+
+// 加载 .env 以读取 GITHUB_TOKEN（bootstrap 不加载 dotenv，这里显式加载）
+try { require('dotenv').config({ path: path.join(ROOT, '.env') }); } catch (e) {}
 const BACKUP_DIR = path.join(ROOT, '.update-backup');
 const STATE_FILE = path.join(BACKUP_DIR, 'state.json');
 
 // ==================== 配置（可由 update-config.json 覆盖）====================
 const CONFIG_FILE = path.join(ROOT, 'update-config.json');
 const DEFAULT_CONFIG = {
-    // 代码来源：
-    //   - token（默认）：读取 tokenFile 里的 GitHub Token，用 HTTPS 克隆（最通用，服务器/本地都行）
-    //   - ssh：用服务器 SSH 密钥
-    //   - https：匿名 HTTPS（私有仓库不可行）
-    //   - proxy：gh-proxy.com 代理 + Token
+    // 代码来源（仅两种，其他人都能用）：
+    //   - token（默认）：从 .env 的 GITHUB_TOKEN 读取，HTTPS 克隆（认证后解除 60次/小时限制）
+    //   - proxy：gh-proxy.com 代理 + Token（网络受限时）
     source: 'token',
-    tokenFile: '.workbuddy/GitHub/GitHub.json', // 内容为纯 Token（ghp_...），兼容 JSON 格式
-    repo: 'git@github.com:3671656786/notes.git',
     repoHttps: 'https://github.com/3671656786/notes.git',
     proxyPrefix: 'https://gh-proxy.com/', // GitHub 代理下载前缀
     branch: 'main',
@@ -102,25 +102,13 @@ function isCodeFile(rel) {
     return false;
 }
 
-/** 读取 GitHub Token（文件名为 .json 但内容通常是纯 ghp_ 字符串，兼容 JSON） */
+/**
+ * 读取 GitHub Token：从 .env 的 GITHUB_TOKEN 读取（认证后解除匿名 60次/小时限制）。
+ * 不再依赖密钥文件——换机器/换环境只需在 .env 填 token 即可。
+ */
 function readToken(cfg) {
-    const p = path.resolve(ROOT, cfg.tokenFile || '.workbuddy/GitHub/GitHub.json');
-    if (!fs.existsSync(p)) return null;
-    try {
-        let raw = fs.readFileSync(p, 'utf8').trim();
-        // 兼容标准 JSON：{"token":"ghp_xxx"} 或 ["ghp_xxx"]
-        if (raw.startsWith('{') || raw.startsWith('[')) {
-            try {
-                const d = JSON.parse(raw);
-                raw = (typeof d === 'string') ? d : (d.token || d.key || d.ghp_token || d.github_token || '');
-                if (Array.isArray(raw)) raw = raw[0] || '';
-            } catch (e) {}
-        }
-        raw = String(raw).trim();
-        return raw.startsWith('ghp_') || raw.startsWith('github_pat_') ? raw : null;
-    } catch (e) {
-        return null;
-    }
+    let raw = String(process.env.GITHUB_TOKEN || '').trim();
+    return raw.startsWith('ghp_') || raw.startsWith('github_pat_') ? raw : null;
 }
 
 /** 对含 token 的 URL 脱敏，避免日志泄漏 */
@@ -128,30 +116,26 @@ function maskUrl(url) {
     return url.replace(/(https:\/\/)[^@/]+@/, '$1***@');
 }
 
-/** 根据 source 配置计算实际克隆地址 */
+/** 根据 source 配置计算实际克隆地址（仅 token / proxy 两种） */
 function resolveRepoUrl(cfg) {
-    const src = String(cfg.source || 'ssh').toLowerCase();
-    const https = cfg.repoHttps || cfg.repo.replace(/^git@github\.com:/, 'https://github.com/');
+    const src = String(cfg.source || 'token').toLowerCase();
+    const https = cfg.repoHttps || 'https://github.com/3671656786/notes.git';
 
-    if (src === 'proxy' || src === 'token') {
-        // 用 Token 认证：https://<token>@github.com/...（日志中脱敏）
-        const token = readToken(cfg);
-        if (!token) {
-            console.error('⚠️  未读取到有效 GitHub Token:', cfg.tokenFile);
-        }
-        let base = https;
-        if (src === 'proxy') {
-            const clean = https.replace(/\.git$/, '').replace(/^https?:\/\//, '');
-            base = cfg.proxyPrefix.replace(/\/$/, '') + '/' + clean + '.git';
-        }
-        if (token) {
-            // 把 https:// 替换为 https://<token>@
-            base = base.replace(/^(https:\/\/)/, '$1' + token + '@');
-        }
-        return base;
+    // Token 认证：解除 GitHub 匿名 60次/小时限制；proxy 走 gh-proxy.com 加速
+    const token = readToken(cfg);
+    if (!token) {
+        console.error('⚠️  未读取到有效 GitHub Token：请在 .env 中配置 GITHUB_TOKEN=ghp_xxx');
+        console.error('   （认证后可解除 GitHub 匿名访问 60 次/小时的限制）');
     }
-    if (src === 'https') return https;
-    return cfg.repo; // ssh
+    let base = https;
+    if (src === 'proxy') {
+        const clean = https.replace(/\.git$/, '').replace(/^https?:\/\//, '');
+        base = cfg.proxyPrefix.replace(/\/$/, '') + '/' + clean + '.git';
+    }
+    if (token) {
+        base = base.replace(/^(https:\/\/)/, '$1' + token + '@');
+    }
+    return base;
 }
 
 /** 克隆仓库到临时目录（浅克隆，快；按配置支持 ssh / https / gh-proxy） */
@@ -220,7 +204,7 @@ function backupCurrent(files) {
         time: new Date().toISOString(),
         files: files.map(f => f.rel)
     }, null, 2), 'utf8');
-    console.log(`💾 已备份 ${n} 个现有代码文件到 .update-backup（可回滚）`);
+    console.log(`💾 已备份 ${n} 个现有代码文件到 .update-backup（仅保留最新一次，可回滚）`);
 }
 
 /** 复制文件到站点（只覆盖代码，不动数据） */
@@ -247,6 +231,35 @@ function cmdConfig() {
     console.log('数据文件永不覆盖: *.db / .env / uploads/ / logs/ 等');
 }
 
+/** 计算文件 SHA256（用于精确比对） */
+function fileHash(p) {
+    try {
+        const crypto = require('crypto');
+        return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+    } catch (e) { return null; }
+}
+
+/**
+ * 对比仓库与本地代码，返回差异清单
+ * @returns { changed: [{rel,status}], missing: number }
+ *   status: 'modified'（内容不同）| 'missing'（本地缺失）
+ */
+function compareCode(srcRoot) {
+    const files = listSourceFiles(srcRoot);
+    const changed = [];
+    let missing = 0;
+    for (const f of files) {
+        const dest = path.join(ROOT, f.rel);
+        if (!fs.existsSync(dest)) {
+            changed.push({ rel: f.rel, status: 'missing' });
+            missing++;
+        } else if (fileHash(f.abs) !== fileHash(dest)) {
+            changed.push({ rel: f.rel, status: 'modified' });
+        }
+    }
+    return { changed, missing, total: files.length };
+}
+
 function cmdCheck() {
     const cfg = loadConfig();
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'suixin-update-check-'));
@@ -254,13 +267,17 @@ function cmdCheck() {
         if (!cloneRepo(cfg, tmp)) return;
         const head = run('git', ['rev-parse', 'HEAD'], { cwd: tmp, quiet: true });
         console.log('🆕 仓库最新版本:', (head.stdout || '').trim().slice(0, 12));
-        // 对比一个关键代码文件的哈希判断是否有差异
-        const srcCheck = path.join(tmp, 'server.js');
-        const localCheck = path.join(ROOT, 'server.js');
-        if (fs.existsSync(srcCheck) && fs.existsSync(localCheck)) {
-            const a = fs.readFileSync(srcCheck, 'utf8');
-            const b = fs.readFileSync(localCheck, 'utf8');
-            console.log(a === b ? '✅ 本地代码已是最新' : '🆕 发现代码差异，可执行 pull 更新');
+        const diff = compareCode(tmp);
+        if (diff.changed.length === 0) {
+            console.log(`✅ 本地代码已是最新（${diff.total} 个文件全部一致，无需更新）`);
+        } else {
+            const mod = diff.changed.filter(c => c.status === 'modified').length;
+            console.log(`🆕 发现 ${diff.changed.length} 个文件差异（${mod} 个需更新，${diff.missing} 个缺失可补全）`);
+            diff.changed.slice(0, 15).forEach(c => {
+                console.log('   ' + (c.status === 'missing' ? '➕ 缺失' : '✏️  改动') + ': ' + c.rel);
+            });
+            if (diff.changed.length > 15) console.log('   ... 还有 ' + (diff.changed.length - 15) + ' 个');
+            console.log('   执行 pull 更新，或 fill 仅补全缺失文件');
         }
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true });
@@ -284,7 +301,7 @@ function cmdPull(restart) {
             console.error('❌ 仓库中未找到可更新的代码文件，终止');
             console.error('   可能原因：代码尚未推送到仓库，或仓库分支不是 ' + cfg.branch);
             console.error('   当前仓库内容: ' + (fs.readdirSync(tmp).slice(0, 8).join(', ') || '(空)'));
-            console.error('   请先在项目目录执行: git init && git remote add origin ' + cfg.repo + ' && git push');
+            console.error('   请确认代码已推送到仓库的 ' + cfg.branch + ' 分支');
             process.exitCode = 1;
             return;
         }
@@ -299,6 +316,48 @@ function cmdPull(restart) {
         } else {
             console.log('ℹ️  未重启。执行 node scripts/control.js restart 使更新生效。');
         }
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+}
+
+/**
+ * 补全代码：只补本地「缺失」的文件，不覆盖任何已存在的文件。
+ * 用途：更新过程中断、手动删了文件、换新机器后恢复缺失代码，但保留本地已有改动。
+ */
+function cmdFill() {
+    const cfg = loadConfig();
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'suixin-fill-'));
+    try {
+        if (!cloneRepo(cfg, tmp)) { process.exitCode = 1; return; }
+        const files = listSourceFiles(tmp);
+        if (!files.length) {
+            console.error('❌ 仓库中未找到代码文件，终止');
+            process.exitCode = 1;
+            return;
+        }
+        const diff = compareCode(tmp);
+        const missing = diff.changed.filter(c => c.status === 'missing');
+        if (!missing.length) {
+            console.log(`✅ 代码文件完整（${diff.total} 个文件均存在），无需补全`);
+            return;
+        }
+        console.log(`🔍 发现 ${missing.length} 个缺失文件，正在补全（不覆盖已有文件）...`);
+        // 从 files 中取出缺失项对应的源路径
+        const byRel = new Map(files.map(f => [f.rel, f]));
+        let n = 0;
+        for (const m of missing) {
+            const src = byRel.get(m.rel);
+            if (!src) continue;
+            const dest = path.join(ROOT, m.rel);
+            if (fs.existsSync(dest)) continue; // 双保险：存在就跳过
+            fs.mkdirSync(path.dirname(dest), { recursive: true });
+            fs.copyFileSync(src.abs, dest);
+            console.log('  ➕ 已补全: ' + m.rel);
+            n++;
+        }
+        console.log(`\n🎉 补全完成：新增 ${n} 个文件，未覆盖任何已有文件，数据未改动。`);
+        console.log('ℹ️  请重启服务使补全生效: node scripts/control.js restart');
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -331,7 +390,8 @@ switch (cmd) {
     case 'config': cmdConfig(); break;
     case 'check': cmdCheck(); break;
     case 'pull': cmdPull(restart); break;
+    case 'fill': cmdFill(); break;
     case 'rollback': cmdRollback(); break;
     default:
-        console.log('用法: node scripts/auto-update.js [check|pull|rollback|config] [--restart]');
+        console.log('用法: node scripts/auto-update.js [check|pull|fill|rollback|config] [--restart]');
 }

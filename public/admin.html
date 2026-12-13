@@ -202,25 +202,20 @@
                     <div class="update-config-title">代码来源</div>
                     <div class="update-source-options">
                         <button type="button" class="update-source-btn" data-source="token">
-                            <strong>GitHub Token</strong><small>读取密钥文件（推荐）</small>
-                        </button>
-                        <button type="button" class="update-source-btn" data-source="ssh">
-                            <strong>SSH</strong><small>服务器 SSH 密钥</small>
+                            <strong>GitHub Token</strong><small>从 .env 读取（推荐，解除60次/小时限制）</small>
                         </button>
                         <button type="button" class="update-source-btn" data-source="proxy">
                             <strong>GH-Proxy</strong><small>gh-proxy.com 加速代理</small>
                         </button>
-                        <button type="button" class="update-source-btn" data-source="https">
-                            <strong>HTTPS</strong><small>匿名访问（仅公开仓库）</small>
-                        </button>
                     </div>
-                    <div class="update-config-tip">仓库：3671656786/notes · Token 从 .workbuddy/GitHub/GitHub.json 读取 · 只更新代码，绝不覆盖 .env / 数据库 / 上传文件</div>
+                    <div class="update-config-tip">仓库：3671656786/notes · Token 从 .env 的 GITHUB_TOKEN 读取 · 只更新代码，绝不覆盖 .env / 数据库 / 上传文件</div>
                 </div>
 
                 <div class="update-actions">
                     <button type="button" class="btn-admin" id="updateCheckBtn">🔍 检查更新</button>
                     <button type="button" class="btn-admin" id="updatePullBtn">⬆️ 拉取并更新</button>
                     <button type="button" class="btn-admin btn-secondary" id="updateRestartBtn">🔄 更新并重启</button>
+                    <button type="button" class="btn-admin btn-secondary" id="updateFillBtn">➕ 补全代码</button>
                     <button type="button" class="btn-admin btn-secondary" id="updateRollbackBtn">↩️ 回滚</button>
                 </div>
 

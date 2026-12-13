@@ -90,6 +90,11 @@ router.post('/api/admin/update/pull', isAdmin, (req, res) => {
     res.json({ success: true, ...r });
 });
 
+router.post('/api/admin/update/fill', isAdmin, (req, res) => {
+    const r = runUpdate('fill');
+    res.json({ success: true, ...r });
+});
+
 router.post('/api/admin/update/rollback', isAdmin, (req, res) => {
     const r = runUpdate('rollback');
     res.json({ success: true, ...r });
@@ -98,7 +103,7 @@ router.post('/api/admin/update/rollback', isAdmin, (req, res) => {
 // 切换更新源：ssh / https / proxy
 router.post('/api/admin/update/source', isAdmin, (req, res) => {
     const source = String((req.body && req.body.source) || '').toLowerCase();
-    if (!['ssh', 'https', 'proxy', 'token'].includes(source)) {
+    if (!['proxy', 'token'].includes(source)) {
         return res.status(400).json({ success: false, message: '无效的更新源' });
     }
     try {

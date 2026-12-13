@@ -80,7 +80,7 @@ function pm2HasApp() {
 function printHelp() {
     console.log('');
     console.log('一键运维脚本');
-    console.log(`站点: 主站 ${PORT}  |  投稿站 ${SUBMIT_PORT}（notes.xiaoxiaoqi.xyz）`);
+    console.log(`站点: 主站 ${PORT}  |  投稿站 ${SUBMIT_PORT}`);
     console.log('');
     console.log('用法: node scripts/control.js <命令>');
     console.log('');
