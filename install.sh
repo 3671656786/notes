@@ -138,6 +138,11 @@ confirm "准备安装依赖（npm install --omit=dev），继续吗？"
 info "正在安装依赖（npm install --omit=dev）..."
 npm install --omit=dev || fail "依赖安装失败"
 
+# ---------- 4.5 注册系统命令（仅 root 且 Linux）----------
+if [ "$(uname -s)" = "Linux" ] && [ "$(id -u)" = "0" ] && [ -f scripts/register-cli.sh ]; then
+    bash scripts/register-cli.sh "$TARGET" || warn "系统命令注册失败（可稍后手动执行 sudo bash scripts/register-cli.sh）"
+fi
+
 # ---------- 5. 完成提示 ----------
 echo ""
 info "═══════════════════════════════════════"
@@ -148,7 +153,8 @@ echo "  目录: $TARGET"
 echo "  配置: $TARGET/.env  ← 请先设置 ADMIN_PASSWORD / SESSION_SECRET / GITHUB_TOKEN"
 echo ""
 echo "  启动方式："
-echo "    cd $TARGET"
+echo "    suixin                       # 已注册系统命令，任意目录直接调用（推荐）"
+echo "    cd $TARGET && ./onekey.sh     # 一键菜单"
 echo "    npm install -g pm2 && pm2 start ecosystem.config.js   # 推荐（守护+自启）"
 echo "    或 ./onekey.sh                                         # 一键菜单"
 echo "    或 node server.js                                      # 前台调试"

@@ -158,6 +158,33 @@ TURNSTILE_SKIP_LOCAL=1
 
 ## 4. 一键脚本运维
 
+### 注册为系统命令（推荐，SSH 里随处可用）
+
+```bash
+cd /opt/suixin-notes
+sudo bash scripts/register-cli.sh /opt/suixin-notes
+```
+
+注册后可在**任意目录**直接调用：
+
+```bash
+suixin                 # 一键运维菜单
+suixin status          # 状态（含版本号）
+suixin start|stop|restart
+suixin version         # 查看版本
+suixin update --restart  # 在线更新并重启
+suixin check           # 检查是否有新版本
+suixin fill            # 补全缺失代码
+suixin rollback        # 回滚
+suixin logs            # 实时日志
+suixin maint-on "消息" # 开启维护
+suixin help            # 全部命令
+```
+
+> 一键安装脚本（`install.sh`，root 运行时）会自动完成注册；已装好的环境手动跑上面这条即可。
+
+### 直接调用脚本
+
 ```bash
 # 前台启动（调试用，Ctrl+C 停止）
 node scripts/control.js start
@@ -468,11 +495,32 @@ PM2_LOG_DIR=/www/wwwlogs/pm2/云笔记 pm2 start ecosystem.config.js
 curl http://127.0.0.1:35530/api/submission/diag-ip
 ```
 
-### Q4: 公网访问一直要求人机验证
+### Q4: 公网访问一直要求人机验证 / 验证框空白 / 报错 110200
 
-**原因**：Turnstile widget 没绑定该域名，或验证 cookie 过期（12 小时）。
+**症状与原因对照**：
 
-**解决**：在 Cloudflare widget 的允许域名里添加 `note.your-domain.com` 和 `submit.your-domain.com`。
+| 现象 | 原因 | 解决 |
+|---|---|---|
+| 验证框**完全空白**、无任何提示 | 前端 `turnstile.render()` 参数非法（v1.0.6 已修复 `appearance:'auto'` → `'always'`）| 升级到 ≥ v1.0.6 |
+| 框内显示「无法连接此网站 / 故障排除」，错误码 **110200** | **域名未在该 widget 的主机名管理里授权** | 见下方步骤 |
+| 组件通过但页面仍进不去 | `.env` 的 `TURNSTILE_SECRET_KEY` 与组件不匹配 | 从控制台重新复制 Secret |
+| 一直要求验证 | 验证 cookie 过期（12 小时）| 重新验证即可 |
+
+**添加域名（110200 的修复）**：
+
+1. Cloudflare 控制台 → **Turnstile** → 选中该 widget
+2. → **Settings（设置）** → **Hostname Management（主机名管理）** → **Add Hostnames**
+3. 添加 `your-domain.com`（**加根域名会自动覆盖所有子域**，如 `note.your-domain.com`、`submit.your-domain.com`）
+4. 保存后**清除浏览器缓存**或换个无痕窗口重试
+
+> 注意：主机名不支持 `*` 通配符；加根域名即可覆盖子域。免费版每个 widget 最多 10 个主机名。
+
+**核对密钥**（务必 SITE 与 SECRET 属于**同一个 widget**）：
+
+```bash
+grep -E '^TURNSTILE_(SITE|SECRET)_KEY' .env
+```
+与 Cloudflare 控制台「Widget 密钥」页逐位对照，改完 `suixin restart`。
 
 ### Q5: 在线更新拉取失败
 

@@ -24,6 +24,13 @@
         .msg.error { color: #ffd0d0; }
         .msg.ok { color: #d4ffdf; }
         .hint { margin-top: 16px; font-size: 12px; opacity: .65; }
+        .retry-btn {
+            margin-top: 14px; padding: 8px 18px; border: 1px solid rgba(255,255,255,.45);
+            background: rgba(255,255,255,.14); color: #fff; border-radius: 8px;
+            font-size: 13px; cursor: pointer;
+        }
+        .retry-btn:hover { background: rgba(255,255,255,.24); }
+        .diag { margin-top: 10px; font-size: 11px; opacity: .5; line-height: 1.5; word-break: break-all; }
         .spin {
             display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4);
             border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite;
@@ -42,7 +49,8 @@
             <div class="msg"><span class="spin"></span>正在加载验证组件...</div>
         </div>
         <div class="msg" id="msg"></div>
-        <div class="hint">低风险环境通常自动通过；如出现提示，请点击验证框完成确认。</div>
+        <button type="button" id="retryBtn" class="retry-btn" style="display:none;">重新加载验证</button>
+        <div class="hint" id="hint">低风险环境通常自动通过；如出现提示，请点击验证框完成确认。</div>
     </div>
 
     <script>
@@ -50,10 +58,50 @@
         'use strict';
         var msgEl = document.getElementById('msg');
         var box = document.getElementById('widgetBox');
+        var hintEl = document.getElementById('hint');
+        var retryBtn = document.getElementById('retryBtn');
         var siteKey = null;
         var scriptUrl = null;
         var widgetWaitMs = 0;
         var target = safeTarget(new URLSearchParams(location.search).get('redirect'));
+
+        // Cloudflare Turnstile 错误码 → 中文可读原因
+        function explainError(code) {
+            var c = String(code || '');
+            if (c === '110200') return '当前域名未获授权使用该验证组件（错误码 110200）。请在 Cloudflare → Turnstile → 该组件 → 设置 → 主机名管理，添加本站域名。';
+            if (c === '110100' || c === '110110' || c === '400020') return '验证组件 Site Key 无效或未找到（错误码 ' + c + '）。请检查 .env 的 TURNSTILE_SITE_KEY。';
+            if (c === '400070') return '验证组件已被禁用（错误码 400070）。请到 Cloudflare 重新启用该 widget。';
+            if (c === '300010' || c === '300030') return '验证组件初始化失败（错误码 ' + c + '），请刷新重试。';
+            if (c) return '验证组件加载出错（错误码 ' + c + '）。';
+            return '验证组件加载出错，请重试。';
+        }
+
+        function showError(code) {
+            var text = explainError(code);
+            setMsg(text, 'error');
+            if (hintEl) hintEl.textContent = '若持续失败，请复制上方错误码及时间联系管理员。';
+            if (retryBtn) retryBtn.style.display = '';
+            if (code) {
+                var d = document.createElement('div');
+                d.className = 'diag';
+                d.textContent = 'siteKey=' + (siteKey ? siteKey.slice(0, 12) + '…' : '?') +
+                    ' | 域名=' + location.host + ' | 时间=' + new Date().toLocaleString();
+                msgEl.appendChild(d);
+            }
+        }
+
+        if (retryBtn) {
+            retryBtn.addEventListener('click', function () {
+                retryBtn.style.display = 'none';
+                widgetWaitMs = 0;
+                setMsg('正在重新加载验证组件...');
+                if (window.turnstile) {
+                    try { window.turnstile.reset(); } catch (e) {}
+                }
+                box.innerHTML = '';
+                renderWidget();
+            });
+        }
 
         function safeTarget(u) {
             // 仅允许站内相对路径，防止开放重定向
@@ -83,7 +131,7 @@
                 loadScript(scriptUrl + '?render=explicit');
                 renderWidget();
             } catch (e) {
-                setMsg('验证组件加载失败，请刷新页面重试', 'error');
+                showError('');
             }
         }
 
@@ -95,7 +143,8 @@
             s.async = true;
             s.defer = true;
             s.onerror = function () {
-                setMsg('验证脚本加载失败，请检查网络后刷新', 'error');
+                setMsg('验证脚本加载失败，请检查网络或代理后刷新', 'error');
+                if (retryBtn) retryBtn.style.display = '';
             };
             document.head.appendChild(s);
         }
@@ -105,25 +154,32 @@
                 widgetWaitMs += 200;
                 // 最多等待 15 秒，避免无限静默重试
                 if (widgetWaitMs > 15000) {
-                    setMsg('验证组件加载超时，请检查网络后刷新', 'error');
+                    showError('');
                     return;
                 }
                 setTimeout(renderWidget, 200);
                 return;
             }
             box.innerHTML = '<div id="cf-turnstile"></div>';
-            window.turnstile.render('#cf-turnstile', {
-                sitekey: siteKey,
-                // 自动模式：Cloudflare 按风险决定无感通过或要求点击，兼容两种场景
-                appearance: 'auto',
-                callback: onSuccess,
-                'error-callback': function () {
-                    setMsg('验证出错，请重试或刷新页面', 'error');
-                },
-                'expired-callback': function () {
-                    setMsg('验证已过期，请重新验证', 'error');
-                }
-            });
+            try {
+                window.turnstile.render('#cf-turnstile', {
+                    sitekey: siteKey,
+                    // 合法取值仅 always / execute / interaction-only（'auto' 非法会导致 render 抛错）
+                    // always：始终显示验证框，用户点击确认，最稳
+                    appearance: 'always',
+                    callback: onSuccess,
+                    'error-callback': function (code) {
+                        showError(code);
+                    },
+                    'expired-callback': function () {
+                        setMsg('验证已过期，请重新验证', 'error');
+                        if (retryBtn) retryBtn.style.display = '';
+                    }
+                });
+            } catch (e) {
+                // render 同步抛异常时（如 key/域名非法）也要给出可见反馈，而不是空白
+                showError(e && e.message ? e.message : '');
+            }
         }
 
         async function onSuccess(token) {
