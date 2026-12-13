@@ -264,7 +264,7 @@ router.post('/api/submission/verify-code', turnstile.requireAction('submit-code'
 });
 
 // ==================== 2. 查询投稿码状态 ====================
-router.post('/api/submission/query-code', (req, res) => {
+router.post('/api/submission/query-code', turnstile.requireAction('submit-code'), (req, res) => {
     const ip = getClientIp(req);
     if (!checkRateLimit('query:' + ip, 20, 60 * 1000)) {
         return res.status(429).json({ success: false, message: '查询过于频繁，请稍后再试' });
@@ -701,7 +701,7 @@ router.post('/api/submission/resubmit/:id', requireSubmissionAccess, (req, res) 
 });
 
 // ==================== 11. 用查询码获取详情（无需 session） ====================
-router.post('/api/submission/detail-by-token', (req, res) => {
+router.post('/api/submission/detail-by-token', turnstile.requireAction('submit-status'), (req, res) => {
     const { queryToken, id } = req.body || {};
     if (!queryToken || typeof queryToken !== 'string') {
         return res.status(400).json({ success: false, message: '缺少查询码' });
@@ -744,7 +744,7 @@ router.post('/api/submission/detail-by-token', (req, res) => {
 });
 
 // ==================== 12. 用查询码重新提交（无需 session） ====================
-router.post('/api/submission/resubmit-by-token', (req, res) => {
+router.post('/api/submission/resubmit-by-token', turnstile.requireAction('submit'), (req, res) => {
     const { queryToken, id, title, content, submitter_name, submitter_contact, attachments } = req.body || {};
     if (!queryToken || typeof queryToken !== 'string') {
         return res.status(400).json({ success: false, message: '缺少查询码' });

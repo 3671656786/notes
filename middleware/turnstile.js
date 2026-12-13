@@ -257,8 +257,11 @@ function actionForPath(p) {
     if (/^\/api\/attachments\/\d+\/download$/.test(p)) return 'download';
     if (p === '/api/codes/query') return 'code-query';
     if (p === '/api/submission/verify-code') return 'submit-code';
+    if (p === '/api/submission/query-code') return 'submit-code';
     if (p === '/api/submission/query-status') return 'submit-status';
+    if (p === '/api/submission/detail-by-token') return 'submit-status';
     if (p === '/api/submission/submit') return 'submit';
+    if (p === '/api/submission/resubmit-by-token') return 'submit';
     return null;
 }
 

@@ -568,6 +568,11 @@
             queryResult.innerHTML = '<div class="query-status not-found"><div class="query-status-title">请输入投稿码</div></div>';
             return;
         }
+        // 先完成人机验证再查询，避免被批量刷爆
+        if (window.TSAction && !(await TSAction.ensure('submit-code'))) {
+            queryResult.innerHTML = '<div class="query-status not-found"><div class="query-status-title">已取消验证</div></div>';
+            return;
+        }
         queryResult.innerHTML = '<div style="text-align:center;padding:16px;color:#6b7280;">⟳ 查询中...</div>';
         try {
             const res = await fetch('/api/submission/query-code', {
