@@ -92,6 +92,12 @@ while true; do
 
   case "$choice" in
     1)
+      # 启动前体检：ecosystem.config.js 被手改坏是高频故障（pm2 报 malformated）
+      if ! node -e "require('./ecosystem.config.js')" >/dev/null 2>&1; then
+        echo "⚠️  检测到 ecosystem.config.js 语法异常，正在自动修复..."
+        node scripts/repair-config.js
+        echo ""
+      fi
       # 「启动服务（自动安装依赖）」：先确保依赖存在，避免 control.js 自身或服务因缺包失败
       # dotenv 不再是硬依赖（utils/env 有兜底），这里只需检查 express 等必需包
       if [ ! -d node_modules/express ] || [ ! -d node_modules/express-session ] || [ ! -d node_modules/multer ]; then
@@ -110,7 +116,13 @@ while true; do
       node scripts/control.js start
       ;;
     2) node scripts/control.js stop ;;
-    3) node scripts/control.js restart ;;
+    3)
+      if ! node -e "require('./ecosystem.config.js')" >/dev/null 2>&1; then
+        echo "⚠️  ecosystem.config.js 异常，先修复..."
+        node scripts/repair-config.js
+        echo ""
+      fi
+      node scripts/control.js restart ;;
     4) node scripts/control.js status; echo ""; node scripts/db-snapshot.js check ;;
     5) node scripts/control.js deps ;;
     6) node scripts/control.js backup ;;

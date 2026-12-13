@@ -257,6 +257,9 @@ function main() {
         case '--version':
             console.log(`随心云笔记 v${VERSION}`); break;
         case 'deps': cmdDeps(); break;
+        case 'repair-config':
+        case 'fix-config':
+            runScript('scripts/repair-config.js', process.argv.slice(3)); break;
         case 'turnstile-check':
         case 'ts-check':
             runScript('scripts/turnstile-check.js', []); break;

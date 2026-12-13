@@ -48,6 +48,8 @@ case "\$cmd" in
     menu)        exec bash "\$DIR/onekey.sh" ;;
     start|stop|restart|status|version|deps|backup|restore)
                  exec node "\$DIR/scripts/control.js" "\$cmd" "\$@" ;;
+    fix|repair|repair-config)
+                 exec node "\$DIR/scripts/repair-config.js" "\$@" ;;
     ts|ts-check|turnstile-check)
                  exec node "\$DIR/scripts/turnstile-check.js" ;;
     update)      exec node "\$DIR/scripts/auto-update.js" pull "\$@" ;;
@@ -72,6 +74,7 @@ case "\$cmd" in
   suixin fill               补全缺失代码文件
   suixin rollback           回滚到上次更新前
   suixin logs               实时查看日志
+  suixin fix                修复被改坏的 ecosystem.config.js
   suixin ts                 检查 Turnstile 密钥是否有效
   suixin maint-on "消息"    开启维护模式
   suixin maint-off          关闭维护模式
