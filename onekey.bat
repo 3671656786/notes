@@ -49,17 +49,27 @@ pause
 goto MENU
 
 :START
-if not exist "node_modules\express" (
-    echo  Dependencies missing, installing ^(npm install --omit=dev^)...
-    call npm install --omit=dev
+if not exist "node_modules\express" goto INSTALL_DEPS
+if not exist "node_modules\express-session" goto INSTALL_DEPS
+if not exist "node_modules\multer" goto INSTALL_DEPS
+goto START_RUN
+
+:INSTALL_DEPS
+echo  Dependencies missing, installing ^(npm install --omit=dev^)...
+call npm install --omit=dev
+if errorlevel 1 (
+    echo  [WARN] Default registry failed, trying npmmirror...
+    call npm install --omit=dev --registry=https://registry.npmmirror.com
     if errorlevel 1 (
-        echo  [FAIL] npm install failed.
+        echo  [FAIL] npm install failed. Check network.
         pause
         goto MENU
     )
-    echo  [OK] Dependencies installed.
-    echo.
 )
+echo  [OK] Dependencies installed.
+echo.
+
+:START_RUN
 node scripts/control.js start
 echo.
 pause

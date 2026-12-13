@@ -492,7 +492,7 @@ node scripts/auto-update.js check
 
 **原因**：服务器还没 `npm install`，但运维脚本需要读 `.env`。旧版本 `control.js` 硬依赖 dotenv，导致「装依赖之前的脚本自己先崩」的死锁。
 
-**说明**：v1.0.3 起运维脚本改用零依赖 `.env` 加载器（`utils/env.js`），即使没装依赖也能运行。一键脚本选项 1 也会先自动安装依赖。
+**说明**：v1.0.3 起运维脚本改用零依赖 `.env` 加载器（`utils/env.js`）；v1.0.4 起 `server.js` 与 pm2 入口也不再硬依赖 dotenv。**即使 node_modules 残缺也能启动**（express 等必需包仍需安装）。一键脚本选项 1 会先自动安装依赖（默认源失败自动切 npmmirror 镜像）。
 
 **若仍遇到**（旧版本）：
 

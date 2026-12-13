@@ -37,9 +37,17 @@ while true; do
   case "$choice" in
     1)
       # 「启动服务（自动安装依赖）」：先确保依赖存在，避免 control.js 自身或服务因缺包失败
-      if [ ! -d node_modules ] || [ ! -d node_modules/express ]; then
+      # dotenv 不再是硬依赖（utils/env 有兜底），这里只需检查 express 等必需包
+      if [ ! -d node_modules/express ] || [ ! -d node_modules/express-session ] || [ ! -d node_modules/multer ]; then
         echo "检测到依赖缺失，正在安装（npm install --omit=dev）..."
-        npm install --omit=dev || { echo "❌ 依赖安装失败，请检查网络后重试"; read -r -p "按回车返回菜单..." _; continue; }
+        if ! npm install --omit=dev; then
+          echo "⚠️  默认源安装失败，尝试国内镜像 registry.npmmirror.com ..."
+          if ! npm install --omit=dev --registry=https://registry.npmmirror.com; then
+            echo "❌ 依赖安装失败，请检查网络后重试（菜单 5 可单独安装）"
+            read -r -p "按回车返回菜单..." _
+            continue
+          fi
+        fi
         echo "✅ 依赖安装完成"
         echo ""
       fi

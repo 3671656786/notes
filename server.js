@@ -1,6 +1,7 @@
 // server.js
 require('./utils/bootstrap'); // 统一时区与工作目录（跨平台）
-require('dotenv').config();
+// 零依赖加载 .env：dotenv 缺失时自动兜底（避免依赖残缺导致启动失败）
+require('./utils/env').loadEnv();
 const express = require('express');
 const http = require('http');
 const session = require('express-session');

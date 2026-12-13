@@ -53,8 +53,8 @@ function checkDependencies() {
     const root = path.resolve(__dirname);
     const missing = [];
 
-    // 必装第三方依赖
-    for (const name of ['express', 'dotenv']) {
+    // 必装第三方依赖（dotenv 不在列：utils/env 有零依赖兜底）
+    for (const name of ['express', 'express-session', 'multer']) {
         try {
             require.resolve(name, { paths: [root] });
         } catch (e) {
