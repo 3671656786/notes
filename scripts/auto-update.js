@@ -28,7 +28,7 @@ const ROOT = path.resolve(__dirname, '..');
 const IS_WIN = process.platform === 'win32';
 
 // 加载 .env 以读取 GITHUB_TOKEN（bootstrap 不加载 dotenv，这里显式加载）
-try { require('dotenv').config({ path: path.join(ROOT, '.env') }); } catch (e) {}
+try { require('dotenv').config({ path: path.join(ROOT, '.env'), quiet: true }); } catch (e) {}
 const BACKUP_DIR = path.join(ROOT, '.update-backup');
 const STATE_FILE = path.join(BACKUP_DIR, 'state.json');
 
@@ -262,11 +262,16 @@ function compareCode(srcRoot) {
 
 function cmdCheck() {
     const cfg = loadConfig();
+    let localVer = 'unknown';
+    try { localVer = require('../package.json').version || 'unknown'; } catch (e) {}
+    console.log(`📦 本地版本: v${localVer}`);
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'suixin-update-check-'));
     try {
         if (!cloneRepo(cfg, tmp)) return;
         const head = run('git', ['rev-parse', 'HEAD'], { cwd: tmp, quiet: true });
-        console.log('🆕 仓库最新版本:', (head.stdout || '').trim().slice(0, 12));
+        let remoteVer = 'unknown';
+        try { remoteVer = JSON.parse(fs.readFileSync(path.join(tmp, 'package.json'), 'utf8')).version || 'unknown'; } catch (e) {}
+        console.log(`🆕 仓库最新版本: v${remoteVer}（${(head.stdout || '').trim().slice(0, 12)}）`);
         const diff = compareCode(tmp);
         if (diff.changed.length === 0) {
             console.log(`✅ 本地代码已是最新（${diff.total} 个文件全部一致，无需更新）`);

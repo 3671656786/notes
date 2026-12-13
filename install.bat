@@ -104,7 +104,9 @@ if errorlevel 1 (
 REM ---------- 6. Done ----------
 echo.
 echo  ============================================
-echo   Install complete!
+set "APPVER=unknown"
+for /f "tokens=*" %%V in ('node -p "require('./package.json').version" 2^>nul') do set "APPVER=%%V"
+echo   Install complete! ^(v%APPVER%^)
 echo  ============================================
 echo   Dir : %TARGET%
 echo   Conf: %TARGET%\.env  ^<- set ADMIN_PASSWORD / GITHUB_TOKEN

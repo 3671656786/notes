@@ -141,7 +141,8 @@ npm install --omit=dev || fail "依赖安装失败"
 # ---------- 5. 完成提示 ----------
 echo ""
 info "═══════════════════════════════════════"
-info " 安装完成！"
+VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo "unknown")
+info " 安装完成！(v${VERSION})"
 info "═══════════════════════════════════════"
 echo "  目录: $TARGET"
 echo "  配置: $TARGET/.env  ← 请先设置 ADMIN_PASSWORD / SESSION_SECRET / GITHUB_TOKEN"

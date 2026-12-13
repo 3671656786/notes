@@ -3,10 +3,14 @@
 // 中文由 Node 以 UTF-8 输出，bat 里 chcp 65001 后即可正确显示，
 // 从根本上规避「bat 文件 UTF-8 中文被 cmd 按 GBK 解析成乱码」的问题。
 
+let VERSION = 'unknown';
+try { VERSION = require('../package.json').version || 'unknown'; } catch (e) {}
+
 const lines = [
     '',
     '  ============================================',
     '     随心云笔记  -  一键运维',
+    `     版本 v${VERSION}`,
     '  ============================================',
     '',
     '    1. 启动服务（自动检查依赖）',

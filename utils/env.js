@@ -42,9 +42,9 @@ function parseEnvFile(file) {
  */
 function loadEnv(rootDir) {
     const root = rootDir || path.resolve(__dirname, '..');
-    // 优先用 dotenv（若已安装，行为最标准）
+    // 优先用 dotenv（若已安装，行为最标准）；quiet 关闭 v17+ 的广告提示
     try {
-        require('dotenv').config({ path: path.join(root, '.env') });
+        require('dotenv').config({ path: path.join(root, '.env'), quiet: true });
         return;
     } catch (e) {
         // dotenv 未安装：走零依赖兜底

@@ -4,11 +4,15 @@
 
 cd "$(dirname "$0")" || exit 1
 
+# 版本号：单一来源 package.json
+VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo "unknown")
+
 while true; do
   clear 2>/dev/null || true
   echo ""
   echo "  ═══════════════════════════════════════"
   echo "     随心云笔记 - 一键运维"
+  echo "     版本 v${VERSION}"
   echo "  ═══════════════════════════════════════"
   echo ""
   echo "   1) 启动服务（自动安装依赖）"

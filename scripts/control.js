@@ -16,6 +16,9 @@ const fs = require('fs');
 const { spawn, spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
+// 版本号：单一来源 package.json
+let VERSION = 'unknown';
+try { VERSION = require('../package.json').version || 'unknown'; } catch (e) {}
 const PORT = parseInt(process.env.PORT) || 35525;
 const SUBMIT_PORT = parseInt(process.env.SUBMIT_PORT) || 35530; // 投稿站端口（与主站同进程）
 const PORTS = [PORT, SUBMIT_PORT];
@@ -80,7 +83,7 @@ function pm2HasApp() {
 
 function printHelp() {
     console.log('');
-    console.log('一键运维脚本');
+    console.log(`随心云笔记 一键运维脚本  v${VERSION}`);
     console.log(`站点: 主站 ${PORT}  |  投稿站 ${SUBMIT_PORT}`);
     console.log('');
     console.log('用法: node scripts/control.js <命令>');
@@ -90,6 +93,7 @@ function printHelp() {
     console.log('  stop         停止服务');
     console.log('  restart      重启服务');
     console.log('  status       查看服务状态');
+    console.log('  version      查看版本号');
     console.log('  deps         检查/安装依赖');
     console.log('  backup       导出数据库快照（可直接复制到另一台机器）');
     console.log('  restore      从数据库快照恢复');
@@ -121,6 +125,7 @@ function findPids() {
 }
 
 function cmdStatus() {
+    console.log(`随心云笔记 v${VERSION}`);
     if (pm2HasApp()) {
         console.log('✅ 服务运行中（由 pm2 管理）');
     }
@@ -211,6 +216,10 @@ function main() {
             setTimeout(() => cmdStart(false), 800);
             break;
         case 'status': cmdStatus(); break;
+        case 'version':
+        case '-v':
+        case '--version':
+            console.log(`随心云笔记 v${VERSION}`); break;
         case 'deps': cmdDeps(); break;
         case 'backup': runScript('scripts/db-snapshot.js', ['export']); break;
         case 'restore': runScript('scripts/db-snapshot.js', ['import', process.argv[3] || 'db-snapshot']); break;
