@@ -1,5 +1,5 @@
 // ecosystem.config.js
-// PM2 配置（Windows / Ubuntu 通用）
+// PM2 配置（Windows / Linux 通用，单文件双端可用）
 //
 // 用法：
 //   pm2 start ecosystem.config.js
@@ -7,16 +7,29 @@
 //   pm2 logs suixin-notes
 //   pm2 stop suixin-notes
 //
-// 注意：入口使用独立的 server-pm2.js，而非 utils/bootstrap.js。
-// bootstrap.js 依赖 require.main 判断，在 PM2 fork wrapper 下会失效导致进程空转重启。
+// ⚠️ 不要手动改下面的路径！如需自定义日志目录（例如宝塔 /www/wwwlogs/pm2/xxx），
+//    请用环境变量 PM2_LOG_DIR，而不是直接编辑本文件（手改容易漏括号导致语法错误）：
+//      PM2_LOG_DIR=/www/wwwlogs/pm2/云笔记 pm2 start ecosystem.config.js
+//
+// 跨平台说明：
+//   - 路径统一用 path.join / __dirname，Windows 与 Linux 均正确
+//   - 日志目录自动创建，目录不存在也不会导致启动失败
 
 const path = require('path');
+const fs = require('fs');
+
+// 日志目录：默认项目内 logs/，可用 PM2_LOG_DIR 覆盖（自动创建）
+const LOG_DIR = process.env.PM2_LOG_DIR
+    ? path.resolve(process.env.PM2_LOG_DIR)
+    : path.join(__dirname, 'logs');
+try { fs.mkdirSync(LOG_DIR, { recursive: true }); } catch (e) { /* 权限不足时忽略，交给 pm2 */ }
 
 module.exports = {
     apps: [
         {
             name: 'suixin-notes',
-            // 专用入口：无条件拉起 server，依赖预检快速失败，无阻塞安装
+            // 专用入口：无条件拉起 server，依赖预检快速失败，无阻塞安装。
+            // 不要改成 utils/bootstrap.js —— PM2 fork 下 require.main 判断会失效导致空转重启。
             script: path.join(__dirname, 'server-pm2.js'),
             cwd: __dirname,
             instances: 1,
@@ -31,8 +44,9 @@ module.exports = {
                 NODE_ENV: 'production',
                 TZ: 'Asia/Shanghai'
             },
-            error_file: path.join(__dirname, 'logs', 'pm2-error.log'),
-            out_file: path.join(__dirname, 'logs', 'pm2-out.log'),
+            error_file: path.join(LOG_DIR, 'pm2-error.log'),
+            out_file: path.join(LOG_DIR, 'pm2-out.log'),
+            merge_logs: true,
             log_date_format: 'YYYY-MM-DD HH:mm:ss Z'
         }
     ]

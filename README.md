@@ -49,7 +49,7 @@
 | `public/` | 前端静态资源 |
 | `scripts/` | 运维脚本（一键控制中心、在线更新、数据库快照） |
 | `onekey.sh` / `onekey.bat` | Linux / Windows 一键运维菜单 |
-| `ecosystem.config.js` | pm2 配置 |
+| `ecosystem.config.js` | pm2 配置（Windows / Linux 同一份，日志目录可用 `PM2_LOG_DIR` 覆盖）|
 | `nginx-sites-example.conf` | Nginx 反代配置样例 |
 | `update-config.json` | 在线更新源配置 |
 | `DEPLOY.md` | 详细部署文档 |

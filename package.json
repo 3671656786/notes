@@ -1,7 +1,7 @@
 {
   "name": "suixin-notes",
-  "version": "1.2.0",
-  "description": "随心云笔记 - 独立版",
+  "version": "1.0.2",
+  "description": "随心云笔记 - 独立版（笔记 + 投稿双站点，零外部数据库依赖）",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -12,11 +12,13 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "better-sqlite3": "^12.11.1",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
     "multer": "^2.1.1"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^12.11.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.7"

@@ -19,7 +19,8 @@
     "ecosystem.config.js",
     "maintenance.js",
     "nginx-sites-example.conf",
-    "package.json"
+    "package.json",
+    "package-lock.json"
   ],
   "protectedPatterns": [
     "*.db",

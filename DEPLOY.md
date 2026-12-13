@@ -255,6 +255,13 @@ tail -f logs/pm2-out.log       # 标准输出
 tail -f logs/pm2-error.log     # 错误输出
 ```
 
+**自定义日志目录**（如宝塔面板 `/www/wwwlogs/pm2/`）——用环境变量，不要手改配置文件：
+
+```bash
+PM2_LOG_DIR=/www/wwwlogs/pm2/云笔记 pm2 start ecosystem.config.js
+# 目录不存在会自动创建
+```
+
 ---
 
 ## 6. Nginx 反代与 HTTPS
@@ -431,6 +438,27 @@ grep 'script:' ecosystem.config.js
 ```
 
 然后 `pm2 delete suixin-notes && pm2 start ecosystem.config.js`。
+
+### Q2.1: `pm2 start` 报 `File ecosystem.config.js malformed` / `SyntaxError: Unexpected string`
+
+**原因**：`ecosystem.config.js` 被手动改坏了（常见于把日志路径改成宝塔路径时多留了旧代码片段，例如把 `path.join(__dirname,'logs','pm2-error.log')` 改成了 `"/www/wwwlogs/pm2/xxx/err.log", 'logs', 'pm2-error.log'),`，括号/引号不匹配）。
+
+**解决**：不要手改路径，用环境变量 `PM2_LOG_DIR`；配置坏了一键修复：
+
+```bash
+cd /opt/suixin-notes
+node scripts/auto-update.js pull            # 从仓库拉回正确配置
+# 或只补回这一个文件：
+git checkout -- ecosystem.config.js        # 若是 git 克隆
+```
+
+自定义日志目录（宝塔等）请这样启动，无需改文件：
+
+```bash
+PM2_LOG_DIR=/www/wwwlogs/pm2/云笔记 pm2 start ecosystem.config.js
+```
+
+> 配置文件已内置：日志目录不存在会自动创建；Windows 与 Linux 用同一份配置即可（路径用 `path.join` 与 `__dirname`，平台无关）。
 
 ### Q3: 投稿站拿不到真实 IP / 都显示 127.0.0.1
 

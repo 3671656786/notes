@@ -47,17 +47,30 @@ const { spawnSync } = require('child_process');
 })();
 
 // 2) 依赖预检：只读检测，不阻塞安装
+//    注意：不再强制检查 better-sqlite3 —— 项目优先用 Node 内置 node:sqlite，
+//    better-sqlite3 只是 Node < 22.5 的可选回退。检测「适配层能否真正开库」即可。
 function checkDependencies() {
     const root = path.resolve(__dirname);
-    const candidates = ['better-sqlite3', 'express', 'dotenv'];
     const missing = [];
-    for (const name of candidates) {
+
+    // 必装第三方依赖
+    for (const name of ['express', 'dotenv']) {
         try {
             require.resolve(name, { paths: [root] });
         } catch (e) {
             missing.push(name);
         }
     }
+
+    // SQLite 驱动：node:sqlite（内置）或 better-sqlite3（回退）任一可用即可
+    try {
+        const Database = require('./db/sqlite-adapter');
+        const db = new Database(':memory:');
+        db.close();
+    } catch (e) {
+        missing.push('sqlite 驱动（建议升级 Node >= 22.5，或安装 better-sqlite3）');
+    }
+
     return missing;
 }
 
