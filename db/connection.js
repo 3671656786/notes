@@ -28,8 +28,14 @@ try {
     try { db.pragma('synchronous = NORMAL'); } catch (e) {}
     try { db.pragma('foreign_keys = ON'); } catch (e) {}
     try { db.pragma('busy_timeout = 5000'); } catch (e) {}
-    // 启动时合并残留 WAL：即使上次异常退出，主库也会变回自包含状态，便于直接复制
-    try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch (e) {}
+    // 启动时合并残留 WAL，并安装运行期自动 checkpoint（小阈值 + 定时 TRUNCATE）
+    try {
+        const wal = require('./wal');
+        wal.installAutoCheckpoint(db, { intervalMs: 3 * 60 * 1000 });
+    } catch (e) {
+        // 兜底：老逻辑
+        try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch (e2) {}
+    }
     console.log(`✅ 笔记数据库已就绪 (${Database.backend} + WAL)`);
 } catch (e) {
     console.error('❌ 数据库初始化失败:', e);

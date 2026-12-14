@@ -226,6 +226,7 @@ function isWhitelisted(p) {
     if (/\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)(\?.*)?$/i.test(p)) return true;
     if (p.startsWith('/uploads/')) return true;
     if (p === '/favicon.ico' || p === '/robots.txt') return true;
+    if (p === '/api/health') return true;   // 重启后轮询用，需免验证
     return false;
 }
 

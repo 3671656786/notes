@@ -738,3 +738,20 @@
 
 /* 大屏：卡片网格自动适配，避免过宽 */
 #adminNotesGrid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+/* v1.3.0 导航栏重启按钮 */
+.nav-restart {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 12px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; line-height: 1.6;
+    background: rgba(47, 107, 82, .08); color: #2f6b52;
+    border: 1px solid rgba(47, 107, 82, .22);
+    transition: background .15s ease, border-color .15s ease;
+    white-space: nowrap;
+}
+.nav-restart:hover { background: rgba(47, 107, 82, .16); border-color: rgba(47, 107, 82, .38); }
+.nav-restart:disabled { opacity: .65; cursor: progress; }
+@media (max-width: 640px) {
+    .nav .actions .nav-restart { padding: 4px 9px; font-size: 12px; }
+    .nav .actions .admin-name { display: none; }
+}

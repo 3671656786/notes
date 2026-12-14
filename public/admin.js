@@ -1263,3 +1263,50 @@ document.getElementById('statsSort')?.addEventListener('change', () => loadStats
         location.href = '/login';
     }
 })();
+// ========== 重启服务（v1.3.0）==========
+// 会话已持久化到 sessions.db，重启不会丢失登录态与验证状态
+document.getElementById('restartServerBtn')?.addEventListener('click', async () => {
+    if (!confirm('确定重启 Node 服务？\n\n· 约 3 秒内无法访问\n· 管理员登录与已验证状态会保留（会话持久化）\n· 正在进行的上传/下载会中断')) return;
+
+    const btn = document.getElementById('restartServerBtn');
+    const original = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '⏳ 重启中…'; }
+
+    let resp = null;
+    try {
+        resp = await api('/api/admin/restart', 'POST');
+    } catch (e) {
+        // 服务可能在响应前就退出（pm2 场景常见），忽略网络错误，进入轮询
+        resp = { success: true };
+    }
+
+    if (resp && resp.success === false) {
+        // 例如未用 pm2 托管：后端明确拒绝，不要轮询、不要退出
+        if (btn) { btn.disabled = false; btn.innerHTML = original || '🔄 重启服务'; }
+        alert(resp.message || '当前环境不支持自动重启，请在服务器执行 suixin restart');
+        return;
+    }
+
+    let tries = 0;
+    const maxTries = 40; // 约 32 秒
+    const timer = setInterval(async () => {
+        tries++;
+        try {
+            const r = await fetch('/api/health', { cache: 'no-store' });
+            if (r.ok) {
+                const d = await r.json().catch(() => ({}));
+                clearInterval(timer);
+                if (btn) btn.innerHTML = '✅ 已重启';
+                // 稍等一秒让状态稳定再刷新
+                setTimeout(() => location.reload(), 600);
+                return;
+            }
+        } catch (e) { /* 服务尚未就绪 */ }
+
+        if (tries >= maxTries) {
+            clearInterval(timer);
+            if (btn) { btn.disabled = false; btn.innerHTML = original || '🔄 重启服务'; }
+            alert('重启超时（服务未在 30 秒内恢复）。\n请在服务器执行：suixin status 查看状态，或 suixin restart 手动重启。');
+        }
+    }, 800);
+});

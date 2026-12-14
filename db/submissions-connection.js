@@ -24,7 +24,12 @@ try {
     db.pragma('synchronous = NORMAL');
     db.pragma('busy_timeout = 5000');
     // 启动时合并残留 WAL，保证主库可直接复制
-    try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch (e) {}
+    try {
+        const wal = require('./wal');
+        wal.installAutoCheckpoint(db, { intervalMs: 3 * 60 * 1000 });
+    } catch (e) {
+        try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch (e2) {}
+    }
     console.log('✅ 投稿数据库已就绪');
 } catch (e) {
     console.error('❌ 投稿数据库初始化失败:', e);

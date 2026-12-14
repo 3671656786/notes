@@ -46,6 +46,7 @@
             '<span class="du-title">本次流量</span>' +
             '<span class="du-total" id="duTotal">0 B</span>' +
             '<span class="du-cached" id="duCached" style="display:none;"></span>' +
+            '<span class="du-hint">明细</span>' +
             '<span class="du-chevron"></span>' +
             '</button>' +
             '<div class="du-body" id="duBody">' +
@@ -56,10 +57,26 @@
 
         // 明细默认收起，点击标题展开/收起（低干扰）
         var head = panel.querySelector('#duHead');
+        var body = panel.querySelector('#duBody');
+
+        function readOpenPref() {
+            try {
+                var v = localStorage.getItem('duOpen');
+                return v === null ? true : v === '1';   // 首次访问默认展开（与旧版一致）
+            } catch (e) { return true; }
+        }
+        function applyOpen(open) {
+            if (body) body.hidden = !open;
+            panel.classList.toggle('du-open', open);
+            if (head) head.setAttribute('aria-expanded', String(open));
+        }
+        applyOpen(readOpenPref());
+
         if (head) {
             head.addEventListener('click', function () {
-                var open = panel.classList.toggle('du-open');
-                head.setAttribute('aria-expanded', String(open));
+                var open = !panel.classList.contains('du-open');
+                applyOpen(open);
+                try { localStorage.setItem('duOpen', open ? '1' : '0'); } catch (e) {}
             });
         }
 
@@ -83,17 +100,20 @@
             '.du-cached{font-size:10px;font-weight:500;color:var(--text-secondary,#8a8378);' +
             'background:rgba(107,102,93,.08);padding:1px 5px;border-radius:4px;white-space:nowrap;}' + +
             'font-variant-numeric:tabular-nums;color:var(--primary,#2f7a5f);white-space:nowrap;}' +
+            '.du-hint{font-size:10px;color:var(--text-secondary,#8a8378);margin-left:2px;}' +
             '.du-chevron{width:6px;height:6px;border-right:1.5px solid var(--text-secondary,#6b665d);' +
             'border-bottom:1.5px solid var(--text-secondary,#6b665d);transform:rotate(45deg);' +
             'margin-left:2px;transition:transform .2s;flex-shrink:0;}' +
             '.data-usage-panel.du-open .du-chevron{transform:rotate(225deg);}' +
-            '.du-body{display:none;padding:0 11px 9px;}' +
-            '.data-usage-panel.du-open .du-body{display:block;}' +
+            '.du-body{padding:0 11px 9px;}' +
+            '.du-body[hidden]{display:none !important;}' +
             '.du-bar{height:3px;background:var(--paper-200,#e5e0d6);border-radius:2px;margin:0 0 7px;overflow:hidden;}' +
             '.du-bar-inner{height:100%;width:0;background:var(--primary,#2f7a5f);' +
             'border-radius:2px;transition:width 1s linear;}' +
             '.du-detail{font-size:11px;color:var(--text-secondary,#6b665d);}' +
-            '.du-detail div{display:flex;justify-content:space-between;gap:12px;white-space:nowrap;}' +
+            '.du-detail div{display:flex;justify-content:space-between;gap:12px;white-space:nowrap;padding:2px 0;}' +
+            '.du-detail .du-cached-row{color:#9a5c14;border-top:1px dashed var(--paper-200,#e5e0d6);margin-top:3px;padding-top:4px;}' +
+            '.du-head:hover .du-title{color:var(--text,#2b2925);}' +
             '.du-detail .du-num{font-variant-numeric:tabular-nums;color:var(--text,#2b2925);}';
         document.head.appendChild(style);
         return panel;
@@ -122,14 +142,19 @@
             barEl.style.width = pct + '%';
         }
         if (detailEl) {
-            var key = state.items.length + '|' + state.target;
+            var key = state.items.length + '|' + state.target + '|' + state.cached;
             if (key !== lastDetailKey) {
                 lastDetailKey = key;
                 var recent = state.items.slice(-4).reverse();
-                detailEl.innerHTML = recent.map(function (it) {
+                var rows = recent.map(function (it) {
                     return '<div><span>' + escapeHtml(it.name) + '</span>' +
                         '<span class="du-num">' + formatSize(it.bytes) + '</span></div>';
-                }).join('');
+                });
+                if (state.cached > 0) {
+                    rows.push('<div class="du-cached-row"><span>已缓存（无网络消耗）</span>' +
+                        '<span class="du-num">' + formatSize(state.cached) + '</span></div>');
+                }
+                detailEl.innerHTML = rows.join('');
             }
         }
         if (immediate && totalEl) totalEl.style.opacity = '1';
@@ -215,6 +240,41 @@
     // 用 Resource Timing 统计真实网络字节，缓存命中(transferSize=0)不计入，符合"实际消耗"语义
     var seenPerf = Object.create(null);
 
+    // 缓存命中时 Resource Timing 各 size 可能全为 0（Chrome 内存缓存），
+    // 用一次极轻量的 HEAD 请求取 Content-Length 作为「已缓存」体积（不含响应体）
+    var headCache = Object.create(null);
+    var headPending = Object.create(null);
+    var headLimit = 3, headRunning = 0;
+    var headQueue = [];
+
+    function pumpHead() {
+        while (headRunning < headLimit && headQueue.length) {
+            var url = headQueue.shift();
+            if (headCache[url] !== undefined || headPending[url]) continue;
+            headPending[url] = 1;
+            headRunning++;
+            fetch(url, { method: 'HEAD', cache: 'force-cache', credentials: 'same-origin' })
+                .then(function (r) {
+                    var n = parseInt(r.headers.get('content-length') || '0', 10) || 0;
+                    headCache[url] = n;
+                    if (n > 0) { state.cached += n; render(); }
+                })
+                .catch(function () { headCache[url] = 0; })
+                .then(function () {
+                    delete headPending[url];
+                    headRunning--;
+                    pumpHead();
+                });
+        }
+    }
+
+    function queueHead(url) {
+        if (headCache[url] !== undefined || headPending[url]) return;
+        if (headQueue.length > 60) return;   // 防止极端页面无限堆积
+        headQueue.push(url);
+        pumpHead();
+    }
+
     function mediaLabel(url) {
         if (/\/uploads\//i.test(url)) {
             if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) return '视频';
@@ -261,7 +321,12 @@
                 groups[lb] = (groups[lb] || 0) + size;
             } else {
                 var cachedSize = perfEntryCachedBytes(e);
-                if (cachedSize > 0) cachedTotal += cachedSize;
+                if (cachedSize > 0) {
+                    cachedTotal += cachedSize;
+                } else if (e && /\/uploads\//i.test(e.name || '')) {
+                    // 三种 size 都是 0：多半是内存缓存命中，HEAD 取真实体积标为「已缓存」
+                    queueHead(e.name);
+                }
             }
         }
         Object.keys(groups).forEach(function (k) { addBytes(groups[k], k); });

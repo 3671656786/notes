@@ -62,8 +62,17 @@ const maintenanceMw = maintenanceMiddleware;
 app.use(maintenanceMw);
 
 // Session（主站与投稿站共用同一中间件实例与 secret）
+// 持久化存储：独立 SQLite 文件 sessions.db
+// —— 管理员登录态 / 人机验证通过状态不随服务重启丢失
+const SQLiteSessionStore = require('./db/session-store');
+const sessionStore = new SQLiteSessionStore({
+    dbPath: process.env.SESSION_DB_PATH || path.join(__dirname, 'sessions.db'),
+    ttlMs: 30 * 60 * 1000
+});
+
 const sessionMiddleware = session({
     secret: SESSION_SECRET,
+    store: sessionStore,
     resave: false,
     saveUninitialized: true,
     rolling: true,
@@ -126,6 +135,7 @@ const submissionsRoutes = require('./routes/submissions');
 const adminSubmissionsRoutes = require('./routes/admin-submissions');
 const botRoutes = require('./routes/bot');                     // ✅ 新增
 const adminUpdateRoutes = require('./routes/admin-update');    // 在线更新（管理员）
+const adminSystemRoutes = require('./routes/admin-system');    // 重启服务 / 健康检查
 
 app.use(authRoutes);
 app.use(notesRoutes);
@@ -137,6 +147,7 @@ app.use(submissionsRoutes);
 app.use(adminSubmissionsRoutes);
 app.use(botRoutes);                                            // ✅ 新增
 app.use(adminUpdateRoutes);                                    // 在线更新（管理员）
+app.use(adminSystemRoutes);                                    // 重启 / 健康检查
 
 // ==================== 页面路由 ====================
 app.get('/',         (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
