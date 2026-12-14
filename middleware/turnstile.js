@@ -8,7 +8,7 @@
 
 const path = require('path');
 const fs = require('fs');
-const { isLocalDirect } = require('../utils/ip');
+const { isLocalDirect, getClientIp } = require('../utils/ip');
 
 // 本地 127.0.0.1 / localhost 直连可跳过验证（默认开启，便于本地调试）
 const SKIP_LOCAL = String(process.env.TURNSTILE_SKIP_LOCAL || '1').trim() !== '0';
@@ -178,7 +178,10 @@ function recordEvent(req, action, result, reason) {
                 String(req.path || ''), String(reason || '').slice(0, 120),
                 String(req.headers['user-agent'] || '').slice(0, 200),
                 new Date().toISOString());
-    } catch (e) { /* 统计失败不影响主流程 */ }
+    } catch (e) {
+        // 统计失败不影响主流程，但要留痕（曾因缺少导入被静默吞掉，导致统计恒为 0）
+        console.warn('[Turnstile] 事件记录失败:', e.message);
+    }
 }
 
 // ===== 动作级授权：针对敏感操作单独验证，有效期 5 分钟 =====

@@ -9,6 +9,30 @@ const { flush } = require('../middleware/accessLog');
 let statsCache = { data: null, ts: 0 };
 const STATS_CACHE_MS = 5000; // 5 秒缓存，防高频请求
 
+
+// ===== 会话级实时流量（页面右下角浮层用）=====
+// 复用 accessLog 的字节统计，天然包含图片/视频（含下载中的增量）
+router.post('/api/usage/reset', (req, res) => {
+    try {
+        const { usageReset } = require('../middleware/accessLog');
+        if (req.sessionID) usageReset(req.sessionID, (req.body && req.body.path) || '');
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({ success: true });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+router.get('/api/usage/current', (req, res) => {
+    try {
+        const { usageCurrent } = require('../middleware/accessLog');
+        res.setHeader('Cache-Control', 'no-store');
+        res.json(Object.assign({ success: true }, usageCurrent(req.sessionID)));
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
 router.get('/api/stats/visits', (req, res) => {
     const now = Date.now();
     if (statsCache.data && now - statsCache.ts < STATS_CACHE_MS) {

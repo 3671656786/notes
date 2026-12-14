@@ -21,7 +21,7 @@
         }
     } catch (e) { /* ignore */ }
 
-    var state = { target: 0, display: 0, cached: 0, items: [] };
+    var state = { target: 0, display: 0, cached: 0, cachedCount: 0, items: [], serverMode: null };
     window.__dataUsageState = state;
 
     var panelEl = null;
@@ -156,11 +156,12 @@
                     formatSize(it.bytes) + '</span></div>';
             }).join('');
 
-            if (state.cached > 0) {
+            if (state.cached > 0 || state.cachedCount > 0) {
+                var cachedText = state.cached > 0 ? formatSize(state.cached) : (state.cachedCount + ' 项');
                 html += '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:2px;' +
                     'padding-top:5px;border-top:1px dashed var(--border,#e5e0d6);color:#9a5c14;">' +
                     '<span>已缓存（无网络消耗）</span>' +
-                    '<span style="font-variant-numeric:tabular-nums;">' + formatSize(state.cached) + '</span></div>';
+                    '<span style="font-variant-numeric:tabular-nums;">' + cachedText + '</span></div>';
             }
             els.detail.innerHTML = html || '<div style="color:var(--text-secondary,#9a938a);">暂无请求</div>';
         }
@@ -168,6 +169,7 @@
     }
 
     function addBytes(bytes, name) {
+        if (state.serverMode === true) return;   // 服务端已计数，避免重复
         if (!bytes || bytes <= 0) return;
         state.target += bytes;
         state.items.push({ name: name || '资源', bytes: bytes });
@@ -344,6 +346,39 @@
         render(true);
     };
 
+    // ===== 服务端实时计数（主用）：复用后台流量统计，含图片/视频下载中的增量 =====
+    var serverTimer = null;
+    function startServerMode() {
+        try { fetch('/api/usage/reset', { method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: location.pathname }) }); } catch (e) {}
+
+        var fails = 0;
+        function tick() {
+            fetch('/api/usage/current', { credentials: 'include', cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d || !d.success) { fails++; if (fails >= 3) stopServerMode(); return; }
+                    fails = 0;
+                    state.serverMode = true;
+                    state.target = Number(d.bytes) || 0;
+                    state.cachedCount = Number(d.cached) || 0;
+                    if (Array.isArray(d.items)) {
+                        state.items = d.items.map(function (it) { return { name: it.name, bytes: it.bytes }; });
+                    }
+                    render();
+                })
+                .catch(function () { fails++; if (fails >= 3) stopServerMode(); });
+        }
+        tick();
+        serverTimer = setInterval(tick, 1000);
+    }
+
+    function stopServerMode() {
+        if (serverTimer) { clearInterval(serverTimer); serverTimer = null; }
+        state.serverMode = false;   // 回退到客户端统计
+    }
+
     function init() {
         ensurePanel();
         state.target = 0;
@@ -353,6 +388,8 @@
         seen = Object.create(null);
         render(true);
         startTicker();
+        state.serverMode = null;
+        startServerMode();
         collect();
         setTimeout(collect, 600);
         setTimeout(collect, 1500);

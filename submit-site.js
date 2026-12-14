@@ -67,6 +67,23 @@ function createSubmitApp(deps) {
     // ---- Turnstile 人机验证（须在静态资源之前）----
     const turnstile = deps.turnstile || require('./middleware/turnstile');
     turnstile.registerRoutes(app);
+    // 会话级实时流量（投稿页右下角浮层用；与主站共用 accessLog 计数）
+    try {
+        const usage = require('./middleware/accessLog');
+        app.post('/api/usage/reset', (req, res) => {
+            if (req.sessionID) usage.usageReset(req.sessionID, (req.body && req.body.path) || '');
+            res.setHeader('Cache-Control', 'no-store');
+            res.json({ success: true });
+        });
+        app.get('/api/usage/current', (req, res) => {
+            res.setHeader('Cache-Control', 'no-store');
+            res.json(Object.assign({ success: true }, usage.usageCurrent(req.sessionID)));
+        });
+        console.log('📈 投稿站流量浮层接口已启用');
+    } catch (e) {
+        console.warn('流量浮层接口未启用:', e.message);
+    }
+
     app.use(turnstile.globalGuard);
 
     // ---- 静态资源（投稿页依赖 css/js/editor.js 等）----

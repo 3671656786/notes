@@ -145,6 +145,20 @@ function middleware(req, res, next) {
             });
         }
 
+        // 会话级实时计数（含大图下载中的增量）
+        if (req.sessionID) {
+            const b = sessionUsage.get(req.sessionID);
+            if (b) {
+                if (res.statusCode === 304) {
+                    b.cached += 1;
+                } else if (bytes > 0) {
+                    const lb = usageLabel(path);
+                    b.bytes += bytes;
+                    b.items[lb] = (b.items[lb] || 0) + bytes;
+                }
+            }
+        }
+
         entry.total_bytes += bytes;
         entry.last_path = path;
         entry.last_user_agent = req.headers['user-agent'] || entry.last_user_agent;
@@ -163,6 +177,42 @@ function middleware(req, res, next) {
     });
 
     next();
+}
+
+// ===== 会话级实时计数（供页面右下角浮层实时显示，含下载中的大图）=====
+const sessionUsage = new Map();   // sid -> { at, bytes, cached, items:{} }
+
+function usageLabel(path) {
+    if (/^\/uploads\//.test(path)) {
+        if (/\.(mp4|webm|mov|m4v)$/i.test(path)) return '视频';
+        if (/\.(mp3|wav|ogg|m4a)$/i.test(path)) return '音频';
+        if (/\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i.test(path)) return '图片';
+        return '附件';
+    }
+    if (/^\/api\/attachments\/\d+\/(preview|download)$/.test(path)) return '附件';
+    if (/^\/api\/notes\/\d+$/.test(path)) return '笔记内容';
+    if (/^\/api\/notes/.test(path)) return '笔记列表';
+    if (/^\/api\//.test(path)) return '接口请求';
+    if (/\.(css|js|mjs|woff2?|ttf)$/i.test(path)) return '页面资源';
+    return '页面';
+}
+
+function usageReset(sid, path) {
+    if (!sid) return;
+    sessionUsage.set(sid, { at: Date.now(), bytes: 0, cached: 0, items: {}, path: path || '' });
+    if (sessionUsage.size > 2000) {
+        const first = sessionUsage.keys().next();
+        if (!first.done) sessionUsage.delete(first.value);
+    }
+}
+
+function usageCurrent(sid) {
+    const b = sid && sessionUsage.get(sid);
+    if (!b) return { bytes: 0, cached: 0, items: [], age: 0 };
+    const items = Object.keys(b.items)
+        .map(k => ({ name: k, bytes: b.items[k] }))
+        .sort((a, c) => c.bytes - a.bytes);
+    return { bytes: b.bytes, cached: b.cached, items, age: Date.now() - b.at };
 }
 
 // ===== 批量 flush =====
@@ -242,5 +292,7 @@ process.on('SIGTERM', () => { try { flush(); } catch (e) {} });
 module.exports = {
     middleware,
     flush,
-    getClientIp
+    getClientIp,
+    usageReset,
+    usageCurrent
 };
