@@ -162,6 +162,7 @@ function getVideoType(url) {
 // ============================================================
 function drawProtectedImages(root) {
     if (!root) return;
+
     root.querySelectorAll('.img-protected:not(.img-drawn)').forEach(span => {
         span.classList.add('img-drawn');
         const src = span.dataset.src;
@@ -170,27 +171,63 @@ function drawProtectedImages(root) {
         span.innerHTML = '<span class="img-loading">🖼️ 加载中...</span>';
 
         const img = new Image();
-        img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const parent = span.parentElement || span;
-            const maxW = parent.clientWidth || 800;
-            const scale = Math.min(1, maxW / img.naturalWidth);
-            const dispW = Math.round(img.naturalWidth * scale);
-            const dispH = Math.round(img.naturalHeight * scale);
+        // 同源图片：允许 canvas 绘制（跨源会污染画布）
+        img.decoding = 'async';
 
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = dispW * dpr;
-            canvas.height = dispH * dpr;
-            canvas.style.maxWidth = dispW + 'px';
+        // 按「当前容器实际宽度」绘制；容器宽度变化则重绘，避免 CSS 拉伸导致模糊
+        function paint() {
+            if (!img.naturalWidth) return;
+            const containerW = (span.clientWidth || span.parentElement && span.parentElement.clientWidth || 0) || 800;
+            // 不放大超过原图宽度，保持清晰
+            const dispW = Math.max(1, Math.min(img.naturalWidth, Math.round(containerW)));
+            const dispH = Math.max(1, Math.round(img.naturalHeight * dispW / img.naturalWidth));
+
+            // 物理像素：按 DPR 提升清晰度，但限制上限避免移动端内存爆掉
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const MAX_SIDE = 4096;
+            if (dispW * dpr > MAX_SIDE) dpr = MAX_SIDE / dispW;
+
+            const canvas = span.querySelector('canvas') || document.createElement('canvas');
             canvas.className = 'img-protected-canvas';
+            // 关键：同时设置「像素缓冲」与「CSS 尺寸」，两者按 DPR 对应，不做二次拉伸
+            canvas.width = Math.max(1, Math.round(dispW * dpr));
+            canvas.height = Math.max(1, Math.round(dispH * dpr));
+            canvas.style.width = dispW + 'px';
+            canvas.style.height = dispH + 'px';
+            canvas.style.maxWidth = '100%';
+            canvas.style.height = 'auto';
 
             const ctx = canvas.getContext('2d');
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.scale(dpr, dpr);
             ctx.drawImage(img, 0, 0, dispW, dispH);
 
-            span.innerHTML = '';
-            span.appendChild(canvas);
+            if (!canvas.parentNode) {
+                span.innerHTML = '';
+                span.appendChild(canvas);
+            }
             span.classList.add('img-ready');
+            span.__lastW = dispW;
+        }
+
+        img.onload = () => {
+            span.__img = img;
+            paint();
+            // 容器宽度变化（窗口缩放 / 侧栏折叠 / 旋转屏幕）→ 重绘到正确尺寸
+            if (window.ResizeObserver && !span.__ro) {
+                let timer = null;
+                span.__ro = new ResizeObserver(() => {
+                    clearTimeout(timer);
+                    timer = setTimeout(() => {
+                        const w = Math.round(span.clientWidth || 0);
+                        if (!w) return;
+                        const target = Math.min(img.naturalWidth, w);
+                        if (Math.abs((span.__lastW || 0) - target) >= 16) paint();
+                    }, 160);
+                });
+                span.__ro.observe(span);
+            }
         };
         img.onerror = () => {
             span.innerHTML = '<span class="img-error">🖼️ 图片加载失败</span>';

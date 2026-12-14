@@ -73,6 +73,49 @@ function run(cmd, args, opts) {
 function runCapture(cmd, args) { return run(cmd, args, { capture: true, encoding: 'utf8' }); }
 
 /* ---------- 工具函数 ---------- */
+
+function formatBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + ' MB';
+    return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+/** 读取流量统计（只读打开数据库，不影响正在运行的服务） */
+function readTrafficStats() {
+    let db = null;
+    try {
+        const Database = require('../db/sqlite-adapter');
+        const dbPath = process.env.NOTES_DB_PATH || path.join(ROOT, 'notes.db');
+        db = new Database(dbPath, { readonly: true, fileMustExist: true });
+        const row = db.prepare(`SELECT
+                COALESCE(SUM(total_bytes),0)    AS total,
+                COALESCE(SUM(download_bytes),0) AS download,
+                COALESCE(SUM(preview_bytes),0)  AS preview,
+                COALESCE(SUM(visit_count),0)    AS visits,
+                COUNT(*)                        AS ips
+            FROM ip_stats`).get();
+        let today = 0;
+        try {
+            const r2 = db.prepare(`SELECT COALESCE(SUM(v.cnt),0) AS c FROM (SELECT COUNT(*) AS cnt FROM visit_log WHERE date(visited_at) = date('now','localtime')) v`).get();
+            today = (r2 && r2.c) || 0;
+        } catch (e) {}
+        return {
+            total: row.total || 0,
+            download: row.download || 0,
+            preview: row.preview || 0,
+            visits: row.visits || 0,
+            ips: row.ips || 0,
+            todayVisits: today
+        };
+    } catch (e) {
+        return null;
+    } finally {
+        if (db) { try { db.close(); } catch (e) {} }
+    }
+}
+
 function pm2Available() {
     return runCapture('pm2', ['--version']).status === 0;
 }
@@ -158,6 +201,15 @@ function cmdStatus() {
         if (pid) console.log(`✅ ${label}运行中（端口 ${p}，PID ${pid}）`);
         else { console.log(`⛔ ${label}未运行（端口 ${p} 无监听）`); allUp = false; }
     }
+    // 流量统计（累计 + 今日访问）
+    const tr = readTrafficStats();
+    if (tr) {
+        console.log(`📊 流量：总计 ${formatBytes(tr.total)}（附件下载 ${formatBytes(tr.download)}）  ` +
+            `访问 ${tr.visits} 次 · ${tr.ips} 个 IP · 今日 ${tr.todayVisits} 次`);
+    } else {
+        console.log('📊 流量：暂无数据（数据库未就绪或尚未统计）');
+    }
+
     if (!pm2HasApp() && allUp) return;
     if (!pm2HasApp() && !allUp) {
         const info = findPids();

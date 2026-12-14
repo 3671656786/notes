@@ -66,7 +66,9 @@ router.get('/api/notes/recent', optionalAdmin, (req, res) => {
             .slice(0, 19);
 
         const notes = db.prepare(`
-            SELECT id, title, createdBy, folderId, createdAt, updatedAt
+            SELECT id, title, createdBy, folderId, createdAt, updatedAt,
+                (LENGTH(COALESCE(content,'')) - LENGTH(REPLACE(COALESCE(content,''), '/uploads/notes_files/', '')))
+                  / LENGTH('/uploads/notes_files/') AS inlineMedia
             FROM notes
             WHERE updatedAt >= ? AND (pinned_at IS NULL)
             ORDER BY updatedAt DESC
@@ -86,7 +88,12 @@ router.get('/api/notes/recent', optionalAdmin, (req, res) => {
                 for (const a of atts) attachMap[a.noteId] = a.cnt;
             }
         }
-        for (const n of notes) n.attachCount = attachMap[n.id] || 0;
+        for (const n of notes) {
+            n.attachCount = attachMap[n.id] || 0;
+            n.inlineMedia = Math.max(0, Number(n.inlineMedia) || 0);
+            // 媒体总数：附件表 + 正文内嵌（用于列表展示）
+            n.mediaCount = n.attachCount + n.inlineMedia;
+        }
 
         const folderIds = [...new Set(notes.map(n => n.folderId).filter(f => f > 0))];
         const folderMap = {};
@@ -111,7 +118,11 @@ router.get('/api/notes/recent', optionalAdmin, (req, res) => {
 router.get('/api/notes', optionalAdmin, (req, res) => {
     try {
         const { folderId, limit = 200 } = req.query;
-        let sql = `SELECT id, title, createdBy, folderId, createdAt, updatedAt, pinned_at FROM notes WHERE 1=1`;
+        // inlineMedia：正文里引用的上传文件数（图片/视频多插在正文，不写入 note_attachments）
+        let sql = `SELECT id, title, createdBy, folderId, createdAt, updatedAt, pinned_at,
+            (LENGTH(COALESCE(content,'')) - LENGTH(REPLACE(COALESCE(content,''), '/uploads/notes_files/', '')))
+              / LENGTH('/uploads/notes_files/') AS inlineMedia
+            FROM notes WHERE 1=1`;
         const params = [];
         if (folderId !== undefined && folderId !== '' && folderId !== 'null') {
             const fid = parseInt(folderId);
@@ -140,7 +151,11 @@ router.get('/api/notes', optionalAdmin, (req, res) => {
                 for (const a of atts) attachMap[a.noteId] = a.cnt;
             }
         }
-        for (const n of notes) n.attachCount = attachMap[n.id] || 0;
+        for (const n of notes) {
+            n.attachCount = attachMap[n.id] || 0;
+            n.inlineMedia = Math.max(0, Number(n.inlineMedia) || 0);
+            n.mediaCount = n.attachCount + n.inlineMedia;
+        }
 
         res.setHeader('Cache-Control', 'private, max-age=30, must-revalidate');
         res.json({ success: true, notes });

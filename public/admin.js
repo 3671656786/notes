@@ -224,7 +224,8 @@ function renderNotesCards() {
                 <div class="meta">
                     <span class="meta-time" title="${dt.toLocaleString('zh-CN')}">🕐 ${timeText}</span>
                     ${folder ? `<span class="folder-tag">📁 ${escapeHtml(folder.name)}</span>` : ''}
-                    ${n.attachCount > 0 ? `<span class="attach-badge">📎 ${n.attachCount}</span>` : ''}
+                    ${n.attachCount > 0 ? `<span class="attach-badge" title="上传附件">📎 ${n.attachCount}</span>` : ''}
+                    ${n.inlineMedia > 0 ? `<span class="attach-badge img-badge" title="正文内嵌图片/媒体">🖼 ${n.inlineMedia}</span>` : ''}
                 </div>
             </div>
         `;
@@ -304,7 +305,11 @@ function renderNotesTable() {
                     <td class="cell-id">#${n.id}</td>
                     <td><a class="note-link" href="/note/${n.id}" target="_blank">${escapeHtml(n.title)}</a></td>
                     <td>${folder ? `<span class="folder-tag">📁 ${escapeHtml(folder.name)}</span>` : '<span class="muted">—</span>'}</td>
-                    <td>${n.attachCount > 0 ? `<span class="attach-count">📎 ${n.attachCount}</span>` : '<span class="muted">0</span>'}</td>
+                    <td>${(n.attachCount || n.inlineMedia) ? `
+                        <span class="media-badges">
+                            ${n.attachCount > 0 ? `<span class="media-badge file" title="上传附件 ${n.attachCount} 个">📎 ${n.attachCount}</span>` : ''}
+                            ${n.inlineMedia > 0 ? `<span class="media-badge img" title="正文内嵌图片/媒体 ${n.inlineMedia} 个">🖼 ${n.inlineMedia}</span>` : ''}
+                        </span>` : '<span class="muted">0</span>'}</td>
                     <td class="cell-time">${formatTime(n.updatedAt)}</td>
                     <td class="actions">
                         <button class="btn-tiny" onclick="editNote(${n.id})">✏️ 编辑</button>

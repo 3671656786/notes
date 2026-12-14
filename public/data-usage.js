@@ -22,13 +22,14 @@
     }
 
     // ===== 每次进入界面都重建状态：目标值 / 显示值分离，用于流式动画 =====
-    var state = { target: 0, display: 0, items: [] };
+    var state = { target: 0, display: 0, cached: 0, items: [] };
     window.__dataUsageState = state; // 暴露给外部：进入新界面时可调用 reset()
 
     /** 重置统计（供单页内部切换视图时手动调用） */
     window.resetDataUsage = function () {
         state.target = 0;
         state.display = 0;
+        state.cached = 0;
         state.items = [];
         render(true);
     };
@@ -44,6 +45,7 @@
             '<span class="du-dot"></span>' +
             '<span class="du-title">本次流量</span>' +
             '<span class="du-total" id="duTotal">0 B</span>' +
+            '<span class="du-cached" id="duCached" style="display:none;"></span>' +
             '<span class="du-chevron"></span>' +
             '</button>' +
             '<div class="du-body" id="duBody">' +
@@ -78,6 +80,8 @@
             '.du-dot{width:6px;height:6px;border-radius:50%;background:var(--primary,#2f7a5f);flex-shrink:0;}' +
             '.du-title{font-size:11px;color:var(--text-secondary,#6b665d);white-space:nowrap;}' +
             '.du-total{margin-left:auto;font-size:13px;font-weight:700;letter-spacing:.2px;' +
+            '.du-cached{font-size:10px;font-weight:500;color:var(--text-secondary,#8a8378);' +
+            'background:rgba(107,102,93,.08);padding:1px 5px;border-radius:4px;white-space:nowrap;}' + +
             'font-variant-numeric:tabular-nums;color:var(--primary,#2f7a5f);white-space:nowrap;}' +
             '.du-chevron{width:6px;height:6px;border-right:1.5px solid var(--text-secondary,#6b665d);' +
             'border-bottom:1.5px solid var(--text-secondary,#6b665d);transform:rotate(45deg);' +
@@ -103,6 +107,16 @@
         var barEl = panel.querySelector('#duBar');
 
         if (totalEl) totalEl.textContent = formatSize(state.display);
+        var cachedEl = panel.querySelector('#duCached');
+        if (cachedEl) {
+            if (state.cached > 0) {
+                cachedEl.style.display = '';
+                cachedEl.textContent = '已缓存 ' + formatSize(state.cached);
+                cachedEl.title = '这些资源命中浏览器缓存，未产生实际流量';
+            } else {
+                cachedEl.style.display = 'none';
+            }
+        }
         if (barEl) {
             var pct = state.target > 0 ? Math.min(100, state.display / state.target * 100) : 0;
             barEl.style.width = pct + '%';
@@ -222,8 +236,20 @@
         return e.transferSize || 0;
     }
 
+    /** 缓存命中：本次没有网络传输，但资源确实存在（用于展示"已缓存"） */
+    function perfEntryCachedBytes(e) {
+        if (!e) return 0;
+        if ((e.transferSize || 0) > 0) return 0;       // 有实际传输，不算缓存命中
+        var u = e.name || '';
+        if (!u || u.indexOf(location.origin) !== 0) return 0;
+        if (!/\/uploads\//i.test(u) &&
+            !/\.(png|jpe?g|gif|webp|avif|svg|bmp|mp4|webm|mov|m4v|mp3|wav|ogg|m4a)(\?|$)/i.test(u)) return 0;
+        return e.encodedBodySize || e.decodedBodySize || 0;
+    }
+
     function ingestPerfEntries(entries) {
         var groups = {};
+        var cachedTotal = 0;
         for (var i = 0; i < entries.length; i++) {
             var e = entries[i];
             var key = (e.name || '') + '@' + (e.startTime || 0);
@@ -233,9 +259,16 @@
             if (size > 0) {
                 var lb = mediaLabel(e.name);
                 groups[lb] = (groups[lb] || 0) + size;
+            } else {
+                var cachedSize = perfEntryCachedBytes(e);
+                if (cachedSize > 0) cachedTotal += cachedSize;
             }
         }
         Object.keys(groups).forEach(function (k) { addBytes(groups[k], k); });
+        if (cachedTotal > 0) {
+            state.cached += cachedTotal;
+            render();
+        }
     }
 
     /** 全量扫一遍（用于初始化时补上「组件加载完成前已下载」的图片/视频） */
@@ -263,6 +296,7 @@
         ensurePanel();
         state.target = 0;
         state.display = 0;
+        state.cached = 0;
         state.items = [];
         seenPerf = Object.create(null);
         render(true);
