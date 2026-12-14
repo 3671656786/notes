@@ -113,6 +113,7 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
         if (name === 'submissions') loadSubmissions();
         if (name === 'submission-codes') loadSubmissionCodes();
         if (name === 'stats') loadStats();
+        if (name === 'security') loadSecurityStats();
         if (name === 'update' && typeof window.loadUpdatePanel === 'function') window.loadUpdatePanel();
     });
 });
@@ -1177,7 +1178,14 @@ window.loadStats = async function() {
     list.innerHTML = '<div class="empty-state">加载中...</div>';
     const sort = document.getElementById('statsSort')?.value || 'last_seen';
     try {
-        const data = await api('/api/admin/ip-stats?limit=300&sort=' + encodeURIComponent(sort));
+        const from = (document.getElementById('statsFrom')?.value || '').trim();
+        const to = (document.getElementById('statsTo')?.value || '').trim();
+        const ip = (document.getElementById('statsIp')?.value || '').trim();
+        let qs = '/api/admin/ip-stats?limit=300&sort=' + encodeURIComponent(sort);
+        if (from) qs += '&from=' + encodeURIComponent(from);
+        if (to) qs += '&to=' + encodeURIComponent(to);
+        if (ip) qs += '&ip=' + encodeURIComponent(ip);
+        const data = await api(qs);
         if (!data.success) { list.innerHTML = '<div class="empty-state">加载失败</div>'; return; }
         const s = data.summary || {};
         document.getElementById('statsCount').textContent = `共 ${s.total_ips || 0} 个 IP`;
@@ -1310,3 +1318,100 @@ document.getElementById('restartServerBtn')?.addEventListener('click', async () 
         }
     }, 800);
 });
+
+
+// ========== 安全验证统计（v1.2.2）==========
+function fmtTs(t) {
+    if (!t) return '-';
+    try {
+        return new Date(t).toLocaleString('zh-CN', { hour12: false });
+    } catch (e) { return t; }
+}
+
+window.loadSecurityStats = async function () {
+    const byIpEl = document.getElementById('secByIp');
+    const evEl = document.getElementById('secEvents');
+    const sumEl = document.getElementById('secSummary');
+    const cntEl = document.getElementById('secCount');
+    if (!byIpEl) return;
+
+    const from = (document.getElementById('secFrom')?.value || '').trim();
+    const to = (document.getElementById('secTo')?.value || '').trim();
+    const ip = (document.getElementById('secIp')?.value || '').trim();
+    const result = (document.getElementById('secResult')?.value || '').trim();
+
+    byIpEl.innerHTML = '<div class="empty-state">加载中...</div>';
+
+    let qs = '/api/admin/turnstile-stats?';
+    if (from) qs += 'from=' + encodeURIComponent(from) + '&';
+    if (to) qs += 'to=' + encodeURIComponent(to) + '&';
+    if (ip) qs += 'ip=' + encodeURIComponent(ip) + '&';
+    if (result) qs += 'result=' + encodeURIComponent(result) + '&';
+
+    try {
+        const d = await api(qs);
+        if (!d.success) { byIpEl.innerHTML = '<div class="empty-state">加载失败</div>'; return; }
+
+        const s = d.summary || {};
+        if (sumEl) {
+            sumEl.innerHTML =
+                `<div class="stat-card"><div class="stat-icon">✅</div><div class="stat-info"><div class="stat-label">通过</div><div class="stat-value">${s.pass_count || 0}</div></div></div>` +
+                `<div class="stat-card"><div class="stat-icon">⛔</div><div class="stat-info"><div class="stat-label">未通过</div><div class="stat-value" style="color:#b3261e">${s.fail_count || 0}</div></div></div>` +
+                `<div class="stat-card"><div class="stat-icon">🚫</div><div class="stat-info"><div class="stat-label">被拦截</div><div class="stat-value" style="color:#9a5c14">${s.blocked_count || 0}</div></div></div>` +
+                `<div class="stat-card"><div class="stat-icon">🌐</div><div class="stat-info"><div class="stat-label">IP 数</div><div class="stat-value">${s.ips || 0}</div></div></div>`;
+        }
+        if (cntEl) cntEl.textContent = `共 ${s.total || 0} 条事件`;
+
+        if (!d.byIp || !d.byIp.length) {
+            byIpEl.innerHTML = '<div class="empty-state">该条件下暂无验证记录</div>';
+            evEl.innerHTML = '';
+            return;
+        }
+
+        byIpEl.innerHTML = `<div class="table-wrap"><table class="admin-table">
+            <thead><tr>
+                <th>IP</th>
+                <th style="width:80px;">通过</th>
+                <th style="width:90px;">未通过</th>
+                <th style="width:90px;">被拦截</th>
+                <th style="width:150px;">最近时间</th>
+                <th style="width:150px;">首次时间</th>
+            </tr></thead>
+            <tbody>
+            ${d.byIp.map(r => `<tr>
+                <td style="font-family:ui-monospace,monospace;">${escapeHtml(r.ip)}</td>
+                <td><span class="media-badge file">${r.pass_count || 0}</span></td>
+                <td><span class="media-badge img">${r.fail_count || 0}</span></td>
+                <td>${r.blocked_count || 0}</td>
+                <td class="cell-time">${fmtTs(r.last_at)}</td>
+                <td class="cell-time">${fmtTs(r.first_at)}</td>
+            </tr>`).join('')}
+            </tbody></table></div>`;
+
+        evEl.innerHTML = `<div class="table-wrap"><table class="admin-table">
+            <thead><tr>
+                <th style="width:150px;">时间</th>
+                <th style="width:140px;">IP</th>
+                <th style="width:110px;">动作</th>
+                <th style="width:90px;">结果</th>
+                <th>原因 / 路径</th>
+            </tr></thead>
+            <tbody>
+            ${(d.events || []).map(e => {
+                const color = e.result === 'pass' ? '#2f6b52' : (e.result === 'fail' ? '#b3261e' : '#9a5c14');
+                const label = e.result === 'pass' ? '通过' : (e.result === 'fail' ? '未通过' : '拦截');
+                return `<tr>
+                    <td class="cell-time">${fmtTs(e.created_at)}</td>
+                    <td style="font-family:ui-monospace,monospace;">${escapeHtml(e.ip)}</td>
+                    <td>${escapeHtml(e.action || '-')}</td>
+                    <td><span style="color:${color};font-weight:600;">${label}</span></td>
+                    <td class="cell-time">${escapeHtml(e.reason || '')} ${e.path ? '<span style="opacity:.6">' + escapeHtml(e.path) + '</span>' : ''}</td>
+                </tr>`;
+            }).join('')}
+            </tbody></table></div>`;
+    } catch (e) {
+        byIpEl.innerHTML = '<div class="empty-state">加载失败：' + escapeHtml(e.message || '') + '</div>';
+    }
+};
+
+document.getElementById('secResult')?.addEventListener('change', () => loadSecurityStats());

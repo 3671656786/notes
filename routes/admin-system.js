@@ -71,6 +71,64 @@ router.post('/api/admin/restart', isAdmin, async (req, res) => {
     });
 });
 
+
+// ===== 人机验证统计（管理员）=====
+// 支持：按天/时间范围、IP 模糊查询、结果过滤
+router.get('/api/admin/turnstile-stats', isAdmin, (req, res) => {
+    try {
+        const db = require('../db/connection');
+        const from = String(req.query.from || '').trim();   // YYYY-MM-DD
+        const to = String(req.query.to || '').trim();       // YYYY-MM-DD
+        const ip = String(req.query.ip || '').trim();
+        const result = String(req.query.result || '').trim(); // pass|fail|blocked
+
+        const where = [];
+        const params = [];
+        // 按本地日期比较（created_at 为 UTC ISO）
+        if (from) { where.push("date(created_at,'localtime') >= ?"); params.push(from); }
+        if (to) { where.push("date(created_at,'localtime') <= ?"); params.push(to); }
+        if (ip) { where.push('ip LIKE ?'); params.push('%' + ip + '%'); }
+        if (result) { where.push('result = ?'); params.push(result); }
+        const whereSql = where.length ? ('WHERE ' + where.join(' AND ')) : '';
+
+        const byIp = db.prepare(`
+            SELECT ip,
+                   SUM(CASE WHEN result='pass' THEN 1 ELSE 0 END) AS pass_count,
+                   SUM(CASE WHEN result='fail' THEN 1 ELSE 0 END) AS fail_count,
+                   SUM(CASE WHEN result='blocked' THEN 1 ELSE 0 END) AS blocked_count,
+                   COUNT(*) AS total,
+                   MAX(created_at) AS last_at,
+                   MIN(created_at) AS first_at
+            FROM turnstile_events
+            ${whereSql}
+            GROUP BY ip
+            ORDER BY total DESC
+            LIMIT 300
+        `).all(...params);
+
+        const summary = db.prepare(`
+            SELECT COUNT(*) AS total,
+                   SUM(CASE WHEN result='pass' THEN 1 ELSE 0 END) AS pass_count,
+                   SUM(CASE WHEN result='fail' THEN 1 ELSE 0 END) AS fail_count,
+                   SUM(CASE WHEN result='blocked' THEN 1 ELSE 0 END) AS blocked_count,
+                   COUNT(DISTINCT ip) AS ips
+            FROM turnstile_events ${whereSql}
+        `).get(...params);
+
+        // 每条明细（最近 200 条，便于核对时间）
+        const events = db.prepare(`
+            SELECT ip, action, result, path, reason, created_at
+            FROM turnstile_events ${whereSql}
+            ORDER BY id DESC LIMIT 200
+        `).all(...params);
+
+        res.json({ success: true, summary: summary || {}, byIp, events });
+    } catch (err) {
+        console.error('获取验证统计失败:', err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 /** 轻量健康检查：前端重启后轮询用 */
 router.get('/api/health', (req, res) => {
     res.json({ success: true, ok: true, uptime: Math.round(process.uptime()), pid: process.pid });

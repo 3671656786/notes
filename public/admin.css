@@ -755,3 +755,13 @@
     .nav .actions .nav-restart { padding: 4px 9px; font-size: 12px; }
     .nav .actions .admin-name { display: none; }
 }
+
+/* v1.2.2 统计筛选控件 */
+.stats-filter {
+    padding: 5px 8px; border: 1px solid var(--border, #e5e0d6); border-radius: 8px;
+    background: #fffdfa; color: var(--text, #2b2925); font-size: 13px; line-height: 1.5;
+}
+.stats-filter:focus { outline: 2px solid rgba(47,122,95,.25); border-color: #2f7a5f; }
+@media (max-width: 640px) {
+    .stats-filter { max-width: 46vw; }
+}

@@ -112,7 +112,30 @@ async function initDatabase() {
         CREATE INDEX IF NOT EXISTS idx_visit_log_ip ON visit_log(ip);
     `);
 
-    // ===== 7. 清理超过 90 天的访问明细 =====
+    // ===== 7. 人机验证事件表（通过 / 未通过）=====
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS turnstile_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ip TEXT NOT NULL,
+            action TEXT NOT NULL,
+            result TEXT NOT NULL,          -- pass | fail | blocked
+            path TEXT,
+            reason TEXT,
+            user_agent TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ts_events_created ON turnstile_events(created_at);
+        CREATE INDEX IF NOT EXISTS idx_ts_events_ip ON turnstile_events(ip);
+        CREATE INDEX IF NOT EXISTS idx_ts_events_result ON turnstile_events(result);
+    `);
+
+    // 清理超过 90 天的验证事件
+    try {
+        const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+        db.prepare('DELETE FROM turnstile_events WHERE created_at < ?').run(cutoff);
+    } catch (e) { /* ignore */ }
+
+    // ===== 8. 清理超过 90 天的访问明细 =====
     try {
         const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
         const result = db.prepare('DELETE FROM visit_log WHERE visited_at < ?').run(cutoff);

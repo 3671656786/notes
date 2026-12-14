@@ -46,19 +46,33 @@ async function verifyToken(token, req) {
         const ip = getClientIp(req);
         if (ip && ip !== 'unknown') body.append('remoteip', ip);
 
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
+        // 超时 12s（国内网络抖动时 8s 偏紧），网络异常重试一次
+        async function callOnce() {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
+            try {
+                const res = await fetch(VERIFY_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body.toString(),
+                    signal: controller.signal
+                });
+                return await res.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         let data;
         try {
-            const res = await fetch(VERIFY_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: body.toString(),
-                signal: controller.signal
-            });
-            data = await res.json();
-        } finally {
-            clearTimeout(timer);
+            data = await callOnce();
+        } catch (e1) {
+            try {
+                data = await callOnce();   // 仅网络异常重试（token 未被消费时才可能成功）
+            } catch (e2) {
+                console.error('[Turnstile] 校验请求失败:', e2.message);
+                return { success: false, error: e2.message };
+            }
         }
         return { success: !!(data && data.success), codes: data && data['error-codes'] };
     } catch (e) {
@@ -107,6 +121,7 @@ async function verifyHandler(req, res) {
     }
     if (!req.session) return res.status(500).json({ success: false, message: '会话不可用' });
     req.session.turnstileVerified = { at: Date.now(), expiresAt: Date.now() + SESSION_TTL };
+    recordEvent(req, 'page', 'pass');
     return res.json({ success: true });
 }
 
@@ -140,6 +155,32 @@ function apiGuard(req, res, next) {
     });
 }
 
+
+// ===== 验证事件记录（通过/未通过），供后台统计 =====
+const EVENT_DEDUP_MS = 30 * 1000;
+const eventDedup = new Map();   // key -> ts
+
+function recordEvent(req, action, result, reason) {
+    try {
+        const ip = getClientIp(req) || 'unknown';
+        const key = `${ip}|${action}|${result}|${reason || ''}`;
+        const now = Date.now();
+        const last = eventDedup.get(key);
+        // 同 IP+动作+结果 30 秒内只记一次，防止攻击时把库写爆
+        if (last && now - last < EVENT_DEDUP_MS) return;
+        eventDedup.set(key, now);
+        if (eventDedup.size > 5000) eventDedup.clear();
+
+        const db = require('../db/connection');
+        db.prepare(`INSERT INTO turnstile_events (ip, action, result, path, reason, user_agent, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)`)
+            .run(ip, String(action || 'page'), String(result || 'fail'),
+                String(req.path || ''), String(reason || '').slice(0, 120),
+                String(req.headers['user-agent'] || '').slice(0, 200),
+                new Date().toISOString());
+    } catch (e) { /* 统计失败不影响主流程 */ }
+}
+
 // ===== 动作级授权：针对敏感操作单独验证，有效期 5 分钟 =====
 // 场景：附件下载、提取码查询、投稿站查询/提交等，避免页面级授权被复用滥用。
 const ACTION_TTL = 5 * 60 * 1000;
@@ -162,6 +203,7 @@ function requireAction(action) {
         if (!ENABLED) return next();                       // 未配置密钥 → 自动回退放行
         if (SKIP_LOCAL && isLocalDirect(req)) return next(); // 本机调试放行
         if (hasAction(req, action)) return next();
+        recordEvent(req, action, 'blocked', 'action');
         return res.status(403).json({
             success: false, needTurnstile: true, action,
             message: '请先完成人机验证'
@@ -180,6 +222,7 @@ async function grantHandler(req, res) {
     }
     const result = await verifyToken(token, req);
     if (!result.success) {
+        recordEvent(req, 'page', 'fail', (result.codes || []).join(',') || result.error || '');
         return res.status(400).json({ success: false, message: '人机验证失败，请重试', codes: result.codes || [] });
     }
     if (!req.session) return res.status(500).json({ success: false, message: '会话不可用' });
@@ -220,11 +263,13 @@ function registerRoutes(app) {
 // 放行：验证页、验证接口、静态资源（css/js/图片等）、上传目录文件
 function isWhitelisted(p) {
     if (p === '/turnstile.html') return true;
+    // 附件/图片必须验证后才能取（不能被下面的静态扩展名规则放行）
+    if (p.startsWith('/uploads/')) return false;
     if (p.startsWith('/api/turnstile/')) return true;
     // 说明：/login 与 /api/login 有意「不放行」——管理员需先过页面级验证，
     // 再在登录表单完成第二次验证（双重验证，更防自动破解）。
     if (/\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|map)(\?.*)?$/i.test(p)) return true;
-    if (p.startsWith('/uploads/')) return true;
+    // /uploads/ 不再无条件放行：未验证前不返回任何内容（见 globalGuard）
     if (p === '/favicon.ico' || p === '/robots.txt') return true;
     if (p === '/api/health') return true;   // 重启后轮询用，需免验证
     return false;
@@ -278,6 +323,7 @@ function globalGuard(req, res, next) {
     if (act && hasAction(req, act)) return next();
 
     if (isProtectedApi(p) || p.startsWith('/api/')) {
+        recordEvent(req, 'api', 'blocked', 'guard');
         return res.status(403).json({
             success: false,
             needVerify: true,
@@ -285,7 +331,14 @@ function globalGuard(req, res, next) {
         });
     }
 
+    // 附件/图片同样要求先通过验证，未通过不返回任何内容
+    if (p.startsWith('/uploads/')) {
+        recordEvent(req, 'asset', 'blocked', 'guard');
+        return res.status(403).end();
+    }
+
     if (isHtmlPage(p)) {
+        recordEvent(req, 'page', 'blocked', 'guard');
         return res.sendFile(path.join(__dirname, '..', 'public', 'turnstile.html'));
     }
 
@@ -307,5 +360,6 @@ module.exports = {
     grantAction,
     hasAction,
     requireAction,
-    protectApi
+    protectApi,
+    recordEvent
 };

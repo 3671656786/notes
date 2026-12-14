@@ -45,6 +45,9 @@
             <button class="admin-tab" data-tab="stats">
                 <span class="tab-icon">📊</span><span>访问统计</span>
             </button>
+            <button class="admin-tab" data-tab="security">
+                <span class="tab-icon">🛡️</span><span>安全验证</span>
+            </button>
             <button class="admin-tab" data-tab="update">
                 <span class="tab-icon">⬆️</span><span>在线更新</span>
             </button>
@@ -170,6 +173,9 @@
                     <span class="panel-count" id="statsCount"></span>
                 </div>
                 <div class="panel-actions">
+                    <input type="date" id="statsFrom" class="stats-filter" title="起始日期">
+                    <input type="date" id="statsTo" class="stats-filter" title="结束日期">
+                    <input type="text" id="statsIp" class="stats-filter" placeholder="IP 筛选" style="width:120px;">
                     <select id="statsSort" class="stats-sort">
                         <option value="last_seen">最近访问</option>
                         <option value="total_bytes">总流量</option>
@@ -188,6 +194,34 @@
             </div>
             <div id="statsSummary" class="stats-summary"></div>
             <div id="statsList"></div>
+        </div>
+
+        <!-- 安全验证统计 -->
+        <div class="admin-panel" id="panel-security">
+            <div class="panel-toolbar">
+                <div class="panel-title">
+                    <h2>🛡️ 安全验证</h2>
+                    <span class="panel-count" id="secCount">按 IP 统计通过 / 未通过次数</span>
+                </div>
+                <div class="panel-actions">
+                    <input type="date" id="secFrom" class="stats-filter" title="起始日期">
+                    <input type="date" id="secTo" class="stats-filter" title="结束日期">
+                    <input type="text" id="secIp" class="stats-filter" placeholder="IP 筛选" style="width:120px;">
+                    <select id="secResult" class="stats-sort">
+                        <option value="">全部结果</option>
+                        <option value="pass">通过</option>
+                        <option value="fail">未通过</option>
+                        <option value="blocked">被拦截</option>
+                    </select>
+                    <button class="btn-admin" onclick="loadSecurityStats()">
+                        <span class="btn-plus">⟳</span> 查询
+                    </button>
+                </div>
+            </div>
+            <div id="secSummary" class="stats-summary"></div>
+            <div id="secByIp"></div>
+            <div class="panel-title" style="margin:18px 0 8px;"><h3 style="font-size:15px;">最近验证事件</h3></div>
+            <div id="secEvents"></div>
         </div>
 
         <!-- 在线更新 -->

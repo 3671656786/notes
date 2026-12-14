@@ -59,6 +59,10 @@ router.get('/api/admin/ip-stats', isAdmin, (req, res) => {
 
         const limit = Math.min(parseInt(req.query.limit) || 200, 1000);
         const sort = String(req.query.sort || 'last_seen');
+        const ipFilter = String(req.query.ip || '').trim();
+        const from = String(req.query.from || '').trim();   // YYYY-MM-DD
+        const to = String(req.query.to || '').trim();
+
         const allowedSort = {
             last_seen: 'last_seen DESC',
             total_bytes: 'total_bytes DESC',
@@ -69,15 +73,44 @@ router.get('/api/admin/ip-stats', isAdmin, (req, res) => {
         };
         const orderBy = allowedSort[sort] || 'last_seen DESC';
 
-        const rows = db.prepare(`
+        // ---- 时间范围：用 visit_log 圈定"该时间段内有访问"的 IP，并附带区间访问次数 ----
+        let rangeMap = null;
+        if (from || to) {
+            const w = [];
+            const p = [];
+            // 按「本地日期」比较（visited_at 存的是 UTC ISO，直接比字符串会差 8 小时）
+            if (from) { w.push("date(visited_at,'localtime') >= ?"); p.push(from); }
+            if (to) { w.push("date(visited_at,'localtime') <= ?"); p.push(to); }
+            const rows = db.prepare(`
+                SELECT ip, COUNT(*) AS c, MAX(visited_at) AS last_at
+                FROM visit_log
+                WHERE ${w.join(' AND ')}
+                GROUP BY ip
+            `).all(...p);
+            rangeMap = new Map(rows.map(r => [r.ip, r]));
+        }
+
+        let rows = db.prepare(`
             SELECT ip, visit_count, total_bytes,
                    preview_count, preview_bytes,
                    download_count, download_bytes,
                    first_seen, last_seen, last_path, last_user_agent
             FROM ip_stats
+            WHERE (? = '' OR ip LIKE '%' || ? || '%')
             ORDER BY ${orderBy}
             LIMIT ?
-        `).all(limit);
+        `).all(ipFilter, ipFilter, limit);
+
+        // 有日期范围时：只保留区间内活跃的 IP，并附加区间访问数
+        if (rangeMap) {
+            rows = rows
+                .filter(r => rangeMap.has(r.ip))
+                .map(r => Object.assign({}, r, {
+                    range_visits: (rangeMap.get(r.ip) || {}).c || 0,
+                    range_last_at: (rangeMap.get(r.ip) || {}).last_at || null
+                }))
+                .sort((a, b) => (b.range_visits || 0) - (a.range_visits || 0));
+        }
 
         const summary = db.prepare(`
             SELECT
@@ -89,7 +122,7 @@ router.get('/api/admin/ip-stats', isAdmin, (req, res) => {
             FROM ip_stats
         `).get();
 
-        res.json({ success: true, stats: rows, summary });
+        res.json({ success: true, stats: rows, summary, filtered: !!rangeMap || !!ipFilter });
     } catch (err) {
         console.error('获取 IP 统计失败:', err);
         res.status(500).json({ success: false, message: err.message });

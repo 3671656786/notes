@@ -1,5 +1,8 @@
 # 随心云笔记
 
+[![最新版本](https://img.shields.io/github/v/release/3671656786/notes?label=%E7%89%88%E6%9C%AC&sort=semver&color=2f7a5f)](https://github.com/3671656786/notes/releases/latest)
+[![License](https://img.shields.io/github/license/3671656786/notes?color=2f7a5f)](https://github.com/3671656786/notes/blob/main/LICENSE)
+
 一个轻量、可自托管的笔记与投稿系统。基于 Node.js + Express + SQLite，**零外部数据库依赖**，支持双站点部署、人机验证、在线更新。
 
 ## 特性
