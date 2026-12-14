@@ -266,8 +266,9 @@ function registerRoutes(app) {
 // 放行：验证页、验证接口、静态资源（css/js/图片等）、上传目录文件
 function isWhitelisted(p) {
     if (p === '/turnstile.html') return true;
-    // 附件/图片必须验证后才能取（不能被下面的静态扩展名规则放行）
-    if (p.startsWith('/uploads/')) return false;
+    // 附件/图片按静态资源放行：
+    // 若强制要求会话，跨主机（IP/别名域名）访问时图片会全部 403 → 显示"加载失败"
+    if (p.startsWith('/uploads/')) return true;
     if (p.startsWith('/api/turnstile/')) return true;
     // 说明：/login 与 /api/login 有意「不放行」——管理员需先过页面级验证，
     // 再在登录表单完成第二次验证（双重验证，更防自动破解）。
@@ -332,12 +333,6 @@ function globalGuard(req, res, next) {
             needVerify: true,
             message: '请先完成人机验证'
         });
-    }
-
-    // 附件/图片同样要求先通过验证，未通过不返回任何内容
-    if (p.startsWith('/uploads/')) {
-        recordEvent(req, 'asset', 'blocked', 'guard');
-        return res.status(403).end();
     }
 
     if (isHtmlPage(p)) {
