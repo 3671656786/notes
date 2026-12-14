@@ -83,6 +83,16 @@
         var siteKey = null;
         var scriptUrl = null;
         var widgetWaitMs = 0;
+        // 已有 30 分钟内的有效验证 → 直接回原页面，不再让用户重复验证
+        try {
+            fetch('/api/turnstile/status', { credentials: 'include', cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d && d.verified) location.replace(target);
+                })
+                .catch(function () {});
+        } catch (e) {}
+
         var target = safeTarget(new URLSearchParams(location.search).get('redirect'));
 
         // Cloudflare Turnstile 错误码 → 中文可读原因

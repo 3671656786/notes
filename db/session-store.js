@@ -43,6 +43,21 @@ class SQLiteSessionStore extends session.Store {
         this._pruneTimer = setInterval(() => this.prune(), 60 * 60 * 1000);
         if (this._pruneTimer.unref) this._pruneTimer.unref();
         this.prune();
+
+        // 启动自检：能读能写才说明会话可持久化（否则每次访问都会新建会话 → 反复要求验证）
+        try {
+            const probeSid = '__probe__' + Date.now();
+            this.db.prepare('INSERT OR REPLACE INTO sessions (sid, data, expires_at, created_at) VALUES (?, ?, ?, ?)')
+                .run(probeSid, JSON.stringify({ ok: 1 }), Date.now() + 60000, Date.now());
+            const row = this.db.prepare('SELECT data FROM sessions WHERE sid = ?').get(probeSid);
+            this.db.prepare('DELETE FROM sessions WHERE sid = ?').run(probeSid);
+            if (!row) throw new Error('写入后读不到');
+            console.log('💾 会话存储自检通过（读写正常）');
+        } catch (e) {
+            console.error('❌ 会话存储自检失败:', e.message);
+            console.error('   后果：每次访问都会新建会话，导致反复要求人机验证。');
+            console.error('   请检查 sessions.db 所在目录是否可写：', this.dbPath);
+        }
     }
 
     /** 计算过期时间戳 */
