@@ -29,10 +29,7 @@ if (SESSION_SECRET.startsWith('suixin-notes-secret-')) {
     console.warn('⚠️  未设置 SESSION_SECRET，正在使用随机密钥。重启后所有 session 将失效。');
     console.warn('   请在 .env 中设置 SESSION_SECRET=一个足够长的随机字符串');
 }
-if (process.env.NODE_ENV === 'production' && !SESSION_SECRET.startsWith('suixin-notes-secret-')) {
-    console.warn('⚠️  当前使用默认 MemoryStore 存储 session，进程重启会导致所有登录态失效。');
-    console.warn('   生产环境建议安装 connect-sqlite3 或 session-file-store 替代。');
-}
+// 注：会话已使用 SQLite 持久化存储（sessions.db），此处不再提示 MemoryStore
 
 // ==================== Bot API Key 提醒 ====================
 const BOT_API_KEY = String(process.env.BOT_API_KEY || '').trim();
@@ -69,6 +66,7 @@ const sessionStore = new SQLiteSessionStore({
     dbPath: process.env.SESSION_DB_PATH || path.join(__dirname, 'sessions.db'),
     ttlMs: 30 * 60 * 1000
 });
+console.log('💾 Session 持久化: SQLite (sessions.db)，重启不会丢失登录态');
 
 const sessionMiddleware = session({
     secret: SESSION_SECRET,
