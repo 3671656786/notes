@@ -89,16 +89,22 @@ const turnstile = require('./middleware/turnstile');
 turnstile.registerRoutes(app);
 app.use(turnstile.globalGuard);
 
-// 静态资源（关闭默认 index，使首页走带人机验证的路由）
+// 静态资源版本化：HTML 中注入内容哈希，未变更的 js/css 走浏览器永久缓存
+app.use(require('./utils/asset-version').middleware);
 app.use(express.static('public', {
     index: false,
     etag: true,
     lastModified: true,
     setHeaders: (res, filePath) => {
-        // 应用自身的 js/css 必须「每次校验」：避免升级后浏览器/反代还在用旧脚本，
-        // 导致「验证逻辑不生效」。ETag 命中时只回 304，几乎不耗流量。
-        if (/\.(js|css)$/i.test(filePath)) {
+        if (/\.html$/i.test(filePath)) {
+            // HTML 必须每次校验，以便拿到最新的资源哈希（仅回 304，体积很小）
             res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+        } else if (/\.(js|css)$/i.test(filePath)) {
+            // 带 ?v=<hash> 的资源可永久强缓存；无版本的旧引用仍每次校验
+            const hasVersion = /[?&]v=/.test((res.req && res.req.url) || '');
+            res.setHeader('Cache-Control', hasVersion
+                ? 'public, max-age=31536000, immutable'
+                : 'no-cache, must-revalidate');
         }
     }
 }));

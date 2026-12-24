@@ -87,7 +87,22 @@ function createSubmitApp(deps) {
     app.use(turnstile.globalGuard);
 
     // ---- 静态资源（投稿页依赖 css/js/editor.js 等）----
-    app.use(express.static(path.join(__dirname, 'public'), { index: false }));
+    app.use(require('./utils/asset-version').middleware);
+    app.use(express.static(path.join(__dirname, 'public'), {
+        index: false,
+        etag: true,
+        lastModified: true,
+        setHeaders: (res, filePath) => {
+            if (/\.html$/i.test(filePath)) {
+                res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+            } else if (/\.(js|css)$/i.test(filePath)) {
+                const hasVersion = /[?&]v=/.test((res.req && res.req.url) || '');
+                res.setHeader('Cache-Control', hasVersion
+                    ? 'public, max-age=31536000, immutable'
+                    : 'no-cache, must-revalidate');
+            }
+        }
+    }));
 
     // ---- 投稿附件目录（上传后的图片/视频需要能被访问）----
     const UPLOADS_SUBMISSIONS_DIR = process.env.UPLOADS_SUBMISSIONS_DIR
