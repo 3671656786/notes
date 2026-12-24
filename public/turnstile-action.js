@@ -50,17 +50,17 @@
             'background:rgba(24,20,16,.45)', 'backdrop-filter:blur(3px)'
         ].join(';');
         overlay.innerHTML =
-            '<div style="background:#fffdfa;border:1px solid #e6dfd2;border-radius:16px;' +
-            'max-width:400px;width:100%;padding:26px 24px;text-align:center;color:#2f2b25;' +
+            '<div style="background:var(--surface-raised,#fffdfa);border:1px solid var(--line,#e6dfd2);border-radius:16px;' +
+            'max-width:400px;width:100%;padding:26px 24px;text-align:center;color:var(--text-body,#2f2b25);' +
             'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Microsoft YaHei\',sans-serif;' +
             'box-shadow:0 18px 48px -12px rgba(31,27,22,.35)">' +
             '<div style="font-size:15px;font-weight:600;margin-bottom:6px" id="ts-title">安全验证</div>' +
-            '<div style="font-size:13px;color:#6b6355;line-height:1.7;margin-bottom:14px" id="ts-desc">' +
+            '<div style="font-size:13px;color:var(--text-subtle,#6b6355);line-height:1.7;margin-bottom:14px" id="ts-desc">' +
             '该操作需要验证，通过后 5 分钟内无需重复验证。</div>' +
             '<div id="ts-widget" style="display:flex;justify-content:center;min-height:65px"></div>' +
-            '<div id="ts-msg" style="font-size:12px;color:#b3261e;min-height:18px;margin-top:6px"></div>' +
+            '<div id="ts-msg" style="font-size:12px;color:var(--danger,#b3261e);min-height:18px;margin-top:6px"></div>' +
             '<button type="button" id="ts-cancel" style="margin-top:10px;padding:7px 16px;' +
-            'border:1px solid #d9d2c5;background:#fff;color:#6b6355;border-radius:8px;font-size:13px;cursor:pointer">取消</button>' +
+            'border:1px solid var(--line-strong,#d9d2c5);background:var(--surface-card,#fff);color:var(--text-body,#2b2925);border-radius:8px;font-size:13px;cursor:pointer">取消</button>' +
             '</div>';
         document.body.appendChild(overlay);
         overlay.querySelector('#ts-cancel').addEventListener('click', function () { close(false); });

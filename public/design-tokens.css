@@ -1,14 +1,14 @@
 /* ============================================================
-   design-tokens.css
-   随心云笔记 · 「温暖纸张」设计系统
+   design-tokens.css  ·  v2「纸本档案」
    ------------------------------------------------------------
-   美学方向：暖白纸张底 · 墨色文字 · 森林青绿点缀 · 克制无渐变
-   加载顺序：在 style.css / submit.css / design-responsive.css 之后
-   原则：只覆盖设计 token 与少量定点规则，不动任何 JS 与 HTML 结构
+   加载顺序：style.css / submit.css / design-responsive.css 之后
+   规则：组件只允许使用「语义层」token，禁止直接引用 --forest-* / --paper-*
    ============================================================ */
 
 :root {
-    /* ---------- 品牌色：森林青绿（OKLCH 感知均匀） ---------- */
+    color-scheme: light;
+
+    /* ---------- Primitive：色阶（明暗通用，不反转） ---------- */
     --forest-50:  oklch(97% 0.018 155);
     --forest-100: oklch(93% 0.035 155);
     --forest-200: oklch(86% 0.065 155);
@@ -20,7 +20,6 @@
     --forest-800: oklch(33% 0.065 155);
     --forest-900: oklch(27% 0.050 155);
 
-    /* ---------- 中性色：暖调纸墨（带极轻暖色相 75） ---------- */
     --paper-0:   oklch(99% 0.004 75);
     --paper-50:  oklch(97.5% 0.008 75);
     --paper-100: oklch(95.5% 0.012 75);
@@ -33,278 +32,781 @@
     --paper-800: oklch(27% 0.010 75);
     --paper-900: oklch(20% 0.008 75);
 
-    /* ---------- 语义色（暖调协调） ---------- */
-    --clay-500:  oklch(58% 0.130 45);   /* 赤陶：强调/警示 */
+    --clay-500:  oklch(58% 0.130 45);
     --amber-500: oklch(72% 0.120 75);
     --red-500:   oklch(56% 0.190 25);
 
-    /* ---------- 语义映射：覆盖旧蓝紫 token ---------- */
-    --primary: var(--forest-600);
-    --primary-hover: var(--forest-700);
-    --primary-gradient: var(--forest-600);
-    --bg: var(--paper-50);
-    --bg-hover: var(--paper-100);
-    --card-bg: var(--paper-0);
-    --text: var(--paper-900);
-    --text-secondary: var(--paper-600);
-    --border: var(--paper-200);
+    /* ---------- Semantic：light（组件只用这一层） ---------- */
+    --surface-page:    var(--paper-100);
+    --surface-card:    var(--paper-0);
+    --surface-raised:  var(--paper-0);
+    --surface-sunken:  var(--paper-50);
+    --surface-hover:   var(--paper-50);
+
+    --text-strong:   var(--paper-900);
+    --text-body:     var(--paper-800);
+    --text-subtle:   var(--paper-600);
+    --text-faint:    var(--paper-500);
+    --text-inverse:  var(--paper-0);
+    --text-link:     var(--forest-700);
+
+    --line:         var(--paper-200);
+    --line-strong:  var(--paper-300);
+    --line-accent:  var(--forest-200);
+    --line-hover:   var(--forest-300);
+
+    --action:        var(--forest-600);
+    --action-hover:  var(--forest-700);
+    --action-fg:     var(--paper-0);
+    --action-soft:   var(--forest-50);
+
+    --accent:        var(--clay-500);
+    --accent-fg:     oklch(35% 0.090 45);
+    --accent-soft:   oklch(95% 0.030 45);
+
     --success: var(--forest-500);
     --warning: var(--amber-500);
-    --danger: var(--red-500);
+    --danger:  var(--red-500);
+    --focus:   var(--forest-600);
 
-    /* ---------- 排版：衬线标题 + 系统无衬线正文 ---------- */
+    /* ---------- 兼容别名：旧文件仍在用的名字 ---------- */
+    --primary:          var(--action);
+    --primary-hover:    var(--action-hover);
+    --primary-gradient: var(--action);
+    --bg:               var(--surface-page);
+    --bg-hover:         var(--surface-hover);
+    --card-bg:          var(--surface-card);
+    --text:             var(--text-body);
+    --text-secondary:   var(--text-subtle);
+    --border:           var(--line);
+
+    /* ---------- 排版 ---------- */
     --font-display: 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
     --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-    /* ---------- 圆角与阴影：纸张感更克制 ---------- */
-    --radius: 10px;
+    --text-xs:   0.75rem;
+    --text-sm:   0.8125rem;
+    --text-base: 0.875rem;
+    --text-md:   1rem;
+    --text-lg:   1.125rem;
+    --text-xl:   1.375rem;
+    --text-2xl:  1.75rem;
+
+    --leading-tight: 1.35;
+    --leading-ui: 1.5;
+    --leading-reading: 1.85;
+
+    /* ---------- 间距 / 圆角 ---------- */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --space-16: 64px;
+
+    --radius-xs: 4px;
     --radius-sm: 6px;
-    --shadow: 0 1px 2px oklch(20% 0.008 75 / 0.06);
-    --shadow-hover: 0 4px 14px oklch(20% 0.008 75 / 0.09);
-    --shadow-primary: 0 2px 6px oklch(48% 0.095 155 / 0.20);
+    --radius: 8px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-pill: 999px;
+
+    /* ---------- 阴影（贴纸阴影：顶部 1px 硬边 + 下方软影） ---------- */
+    --shadow-card: 0 1px 0 var(--paper-200), 0 8px 20px -12px oklch(20% 0.008 75 / 0.22);
+    --shadow-card-hover: 0 1px 0 var(--forest-200), 0 12px 26px -14px oklch(20% 0.008 75 / 0.28);
+    --shadow-raised: 0 2px 4px oklch(20% 0.008 75 / 0.06), 0 16px 32px -18px oklch(20% 0.008 75 / 0.30);
+    --shadow-action: 0 2px 6px oklch(48% 0.095 155 / 0.20);
+
+    /* ---------- 动效 ---------- */
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --dur-fast: 120ms;
+    --dur: 200ms;
+    --dur-slow: 320ms;
+
+    /* ---------- 层级 ---------- */
+    --z-nav: 100;
+    --z-popover: 200;
+    --z-modal: 300;
+    --z-toast: 400;
 }
 
 /* ============================================================
-   基础层：暖纸背景 + 细腻纹理（纯 CSS，零图片开销）
+   Dark：只重映射语义层，primitive 不动
    ============================================================ */
-html { background: var(--paper-100); }
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --surface-page:   oklch(17% 0.008 75);
+    --surface-card:   oklch(21% 0.010 75);
+    --surface-raised: oklch(24% 0.010 75);
+    --surface-sunken: oklch(19% 0.009 75);
+    --surface-hover:  oklch(25% 0.010 75);
+
+    --text-strong:  oklch(95% 0.006 75);
+    --text-body:    oklch(88% 0.006 75);
+    --text-subtle:  oklch(74% 0.010 75);
+    --text-faint:   oklch(62% 0.010 75);
+    --text-inverse: oklch(16% 0.008 75);
+    --text-link:    var(--forest-300);
+
+    --line:        oklch(30% 0.010 75);
+    --line-strong: oklch(37% 0.012 75);
+    --line-accent: oklch(40% 0.060 155);
+    --line-hover:  oklch(50% 0.080 155);
+
+    --action:       var(--forest-400);
+    --action-hover: var(--forest-300);
+    --action-fg:    oklch(16% 0.008 75);
+    --action-soft:  oklch(26% 0.035 155);
+
+    --accent:      oklch(70% 0.120 45);
+    --accent-fg:   oklch(90% 0.045 45);
+    --accent-soft: oklch(27% 0.050 45);
+
+    --success: var(--forest-400);
+    --warning: oklch(78% 0.120 75);
+    --danger:  oklch(68% 0.170 25);
+    --focus:   var(--forest-300);
+
+    --shadow-card: 0 1px 0 oklch(34% 0.012 75 / 0.75), 0 10px 24px -14px oklch(0% 0 0 / 0.60);
+    --shadow-card-hover: 0 1px 0 oklch(44% 0.050 155 / 0.80), 0 14px 28px -14px oklch(0% 0 0 / 0.70);
+    --shadow-raised: 0 2px 6px oklch(0% 0 0 / 0.45), 0 18px 36px -18px oklch(0% 0 0 / 0.75);
+    --shadow-action: 0 2px 10px oklch(66% 0.105 155 / 0.18);
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+html {
+    background: var(--surface-page);
+    -webkit-text-size-adjust: 100%;
+}
 
 body {
     font-family: var(--font-body);
-    color: var(--text);
-    background-color: var(--bg);
-    background-image:
-        radial-gradient(circle at 1px 1px, oklch(20% 0.008 75 / 0.025) 1px, transparent 0);
+    font-size: var(--text-base);
+    line-height: var(--leading-ui);
+    color: var(--text-body);
+    background-color: var(--surface-page);
+    background-image: radial-gradient(circle at 1px 1px, oklch(20% 0.008 75 / 0.02) 1px, transparent 0);
     background-size: 24px 24px;
     font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
 }
 
-/* 标题使用衬线体，营造纸张/书籍气质 */
-h1, h2, h3, .note-header h1, .note-title,
-.brand-text, .section-icon + span {
+:root[data-theme="dark"] body {
+    background-image: none;
+}
+
+/* UI 层标题：无衬线，不加负字距 */
+h1, h2, h3 {
+    font-family: var(--font-body);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--text-strong);
+    line-height: var(--leading-tight);
+}
+
+/* 阅读区 / 品牌字标：衬线 */
+.brand-text,
+.note-title,
+.note-header h1,
+.login-card .login-title,
+.login-card h1,
+.note-body h1,
+.note-body h2,
+.note-body h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--text-strong);
+}
+
+::selection {
+    background: var(--action-soft);
+    color: var(--text-link);
 }
 
 /* ============================================================
-   导航：从蓝紫渐变改为墨绿细线，安静克制
+   焦点：统一由 :focus-visible 管理，实色、≥3:1
+   ============================================================ */
+:where(a, button, [role="button"], input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+}
+
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+}
+
+.skip-link:focus {
+    left: var(--space-4);
+    top: var(--space-3);
+    z-index: var(--z-toast);
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-card);
+    color: var(--text-strong);
+    border: 1px solid var(--line-accent);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-raised);
+}
+
+/* ============================================================
+   导航
    ============================================================ */
 .nav {
-    background: oklch(97.5% 0.008 75 / 0.94);
-    border-bottom: 1px solid var(--paper-200);
+    background: color-mix(in oklch, var(--surface-page) 94%, transparent);
+    backdrop-filter: saturate(1.1) blur(8px);
+    border-bottom: 1px solid var(--line);
     box-shadow: none;
 }
-.nav .brand .logo { background: var(--forest-100); }
+
+.nav .brand .logo {
+    background: var(--action-soft);
+    color: var(--text-link);
+    border-radius: var(--radius);
+}
+
 .nav .actions .btn-primary {
-    background: var(--forest-600);
-    color: var(--paper-0);
+    background: var(--action);
+    color: var(--action-fg);
 }
-.nav .actions .btn-primary:hover { background: var(--forest-700); }
+
+.nav .actions .btn-primary:hover {
+    background: var(--action-hover);
+}
 
 /* ============================================================
-   按钮：主色森林绿，去掉通用圆角阴影堆砌
+   按钮
    ============================================================ */
-.btn-primary, .btn-confirm {
-    background: var(--forest-600);
-    color: var(--paper-0);
+.btn-primary,
+.btn-confirm,
+.btn-query.btn-primary {
+    background: var(--action);
+    color: var(--action-fg);
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-primary);
+    box-shadow: var(--shadow-action);
+    min-height: 40px;
+    padding: 0 var(--space-4);
+    font-size: var(--text-base);
+    font-weight: 500;
+    transition: background-color var(--dur-fast) var(--ease),
+                box-shadow var(--dur-fast) var(--ease);
 }
-.btn-primary:hover, .btn-confirm:hover { background: var(--forest-700); }
 
-.btn-secondary, .btn-query, .btn-cancel, .btn-back {
-    background: var(--paper-0);
-    color: var(--text);
-    border: 1px solid var(--paper-300);
+.btn-primary:hover,
+.btn-confirm:hover {
+    background: var(--action-hover);
+}
+
+.btn-secondary,
+.btn-query,
+.btn-cancel,
+.btn-back {
+    background: var(--surface-card);
+    color: var(--text-body);
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     box-shadow: none;
+    min-height: 40px;
+    padding: 0 var(--space-4);
+    transition: background-color var(--dur-fast) var(--ease),
+                border-color var(--dur-fast) var(--ease);
 }
-.btn-secondary:hover, .btn-query:hover, .btn-cancel:hover, .btn-back:hover {
-    background: var(--paper-100);
-    border-color: var(--forest-300);
+
+.btn-secondary:hover,
+.btn-query:hover,
+.btn-cancel:hover,
+.btn-back:hover {
+    background: var(--surface-hover);
+    border-color: var(--line-hover);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-confirm:disabled,
+.btn:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
 }
 
 /* ============================================================
-   统计条：纸张卡片，去掉紫蓝渐变底
+   统计条
    ============================================================ */
 .stats-bar {
-    background: var(--paper-0);
-    border: 1px solid var(--paper-200);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
 }
+
 .stats-bar-item {
-    background: var(--paper-50);
+    background: var(--surface-sunken);
     border: 1px solid transparent;
+    border-radius: var(--radius);
+    transition: background-color var(--dur-fast) var(--ease),
+                border-color var(--dur-fast) var(--ease);
 }
+
 .stats-bar-item:hover {
-    background: var(--forest-50);
-    border-color: var(--forest-200);
+    background: var(--action-soft);
+    border-color: var(--line-accent);
 }
+
 .stats-bar-item-total {
-    background: var(--forest-600);
+    background: var(--action);
+    border-color: transparent;
     box-shadow: none;
 }
-.stats-bar-value { color: var(--forest-700); font-variant-numeric: tabular-nums; }
-.stats-bar-item-total .stats-bar-value { color: var(--paper-0); }
+
+.stats-bar-value {
+    color: var(--text-link);
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-bar-item-total .stats-bar-value {
+    color: var(--action-fg);
+}
 
 /* ============================================================
-   笔记卡片：白纸片 + 细边框 + 顶部青绿细线（阅读感）
+   笔记卡片：三层纸面中的「卡片」
    ============================================================ */
-.note-card, .pinned-card, .recent-card {
-    background: var(--card-bg);
-    border: 1px solid var(--paper-200);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+.note-card,
+.pinned-card,
+.recent-card {
+    position: relative;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow var(--dur) var(--ease),
+                transform var(--dur) var(--ease),
+                border-color var(--dur) var(--ease);
 }
+
 .note-card::before {
     content: '';
     position: absolute;
-    left: 0; right: 0; top: 0;
+    left: 0;
+    right: 0;
+    top: 0;
     height: 3px;
     background: var(--forest-400);
-    border-radius: var(--radius) var(--radius) 0 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
     opacity: 0;
-    transition: opacity 200ms ease;
+    transition: opacity var(--dur) var(--ease);
 }
-.note-card:hover::before { opacity: 1; }
-.note-card:hover {
-    box-shadow: var(--shadow-hover);
-    border-color: var(--forest-200);
-}
-.note-card a, .pinned-card a, .recent-card a { color: var(--text); text-decoration: none; }
 
-/* 标签/胶囊 */
-.tag, .badge, .chip {
-    background: var(--forest-50);
-    color: var(--forest-700);
-    border: 1px solid var(--forest-200);
+.note-card:hover::before {
+    opacity: 1;
+}
+
+.note-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--line-hover);
+}
+
+.note-card a,
+.pinned-card a,
+.recent-card a {
+    color: var(--text-body);
+    text-decoration: none;
+}
+
+/* 置顶标记：全站唯一的赤陶（2%）——小圆点，不是整块底色 */
+.pinned-card::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+/* 标签 / 胶囊 */
+.tag,
+.badge,
+.chip {
+    background: var(--action-soft);
+    color: var(--text-link);
+    border: 1px solid var(--line-accent);
+    border-radius: var(--radius-pill);
+    padding: 1px 9px;
+    font-size: var(--text-xs);
+    line-height: 1.7;
+}
+
+/* 新增态胶囊：赤陶 */
+.badge-new {
+    background: var(--accent-soft);
+    color: var(--accent-fg);
+    border: 1px solid color-mix(in oklch, var(--accent) 40%, transparent);
+    border-radius: var(--radius-pill);
+    padding: 1px 9px;
+    font-size: var(--text-xs);
+    line-height: 1.7;
 }
 
 /* ============================================================
-   笔记正文：舒适阅读（衬线正文 + 合理行宽）
+   笔记正文：衬线阅读区，中文行宽 36em
    ============================================================ */
 .note-body {
     font-family: var(--font-display);
     font-size: 1.0625rem;
-    line-height: 1.85;
-    color: var(--paper-800);
-    max-width: 68ch;
+    line-height: var(--leading-reading);
+    color: var(--text-body);
+    max-width: 36em;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
 }
-.note-body h1, .note-body h2, .note-body h3 {
-    color: var(--paper-900);
-    font-family: var(--font-display);
+
+/* 标题区与正文同栏宽，保证左边缘对齐 */
+.note-header {
+    max-width: 36em;
+    margin-left: auto;
+    margin-right: auto;
 }
-.note-body a { color: var(--forest-700); text-underline-offset: 3px; }
+
+.note-body p {
+    margin: 0 0 1.1em;
+}
+
+.note-body h1,
+.note-body h2,
+.note-body h3 {
+    color: var(--text-strong);
+    margin: 1.6em 0 0.6em;
+}
+
+.note-body a {
+    color: var(--text-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
 .note-body blockquote {
-    border-left: 3px solid var(--forest-300);
-    background: var(--forest-50);
-    padding-left: 1rem;
-    color: var(--paper-700);
+    border-left: 3px solid var(--line-accent);
+    background: var(--action-soft);
+    padding: 0.4em 1em;
+    margin: 1.2em 0;
+    color: var(--text-subtle);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
-.note-body pre, .note-body code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    background: var(--paper-100);
+
+.note-body pre,
+.note-body code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    background: var(--surface-sunken);
+    border: 1px solid var(--line);
     border-radius: var(--radius-sm);
 }
 
+.note-body pre {
+    padding: var(--space-3) var(--space-4);
+    overflow-x: auto;
+    line-height: 1.7;
+}
+
 /* ============================================================
-   表单：纸张输入框 + 青绿聚焦环
+   浮层：三层纸面中的「浮层」
    ============================================================ */
-input, textarea, select {
-    background: var(--paper-0);
-    border: 1px solid var(--paper-300);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-}
-input:focus, textarea:focus, select:focus {
-    border-color: var(--forest-500);
-    outline: 2px solid oklch(56% 0.105 155 / 0.22);
-    outline-offset: 1px;
+.popover,
+.dropdown,
+.menu,
+.modal,
+.dialog,
+.search-suggest {
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-raised);
+    color: var(--text-body);
 }
 
 /* ============================================================
-   登录页：去掉 #667eea→#764ba2 紫色渐变，改暖纸背景
+   表单：纸色输入框，44px 点按高度
+   ============================================================ */
+input,
+textarea,
+select {
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    color: var(--text-body);
+    background: var(--surface-card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    transition: border-color var(--dur-fast) var(--ease);
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+}
+
+textarea {
+    padding: var(--space-3);
+    line-height: var(--leading-ui);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: var(--action);
+}
+
+::placeholder {
+    color: var(--text-faint);
+}
+
+/* ============================================================
+   登录页
    ============================================================ */
 .login-page {
     background:
-        radial-gradient(circle at 20% 15%, var(--forest-50), transparent 45%),
-        radial-gradient(circle at 85% 85%, var(--paper-200), transparent 50%),
-        var(--paper-100);
+        radial-gradient(circle at 20% 15%, var(--action-soft), transparent 45%),
+        radial-gradient(circle at 85% 85%, var(--surface-sunken), transparent 50%),
+        var(--surface-page);
 }
+
 .login-card {
-    border: 1px solid var(--paper-200);
-    border-radius: 14px;
-    box-shadow: 0 12px 40px oklch(20% 0.008 75 / 0.12);
+    background: var(--surface-card);
+    color: var(--text-body);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-raised);
 }
+
 .login-card .login-logo {
-    background: var(--forest-100);
-    color: var(--forest-700);
-    border-radius: 12px;
+    background: var(--action-soft);
+    color: var(--text-link);
+    border-radius: var(--radius-md);
 }
 
 /* ============================================================
-   维护页 / 验证页：去掉残留紫色渐变（内联样式在 HTML 中，此处兜底覆盖）
+   维护页 / 验证页
    ============================================================ */
-body[style*="linear-gradient"],
-.maintenance-body {
-    background: var(--paper-100) !important;
+.maintenance-body,
+.maintenance-page {
+    background: var(--surface-page);
+    color: var(--text-body);
 }
 
-/* 验证页卡片（浅色纸张，深色文字） */
-#turnstile-page .card, .card {
-    color: var(--text);
+#turnstile-page .card,
+.card {
+    background: var(--surface-card);
+    color: var(--text-body);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
 }
 
 /* ============================================================
-   投稿页：submit.css 的硬编码蓝紫统一到青绿
+   投稿页：覆盖 submit.css 的硬编码蓝紫
    ============================================================ */
-.submit-page, .submission-page {
-    --primary: var(--forest-600);
+.submit-page,
+.submission-page {
+    --primary: var(--action);
+    --primary-hover: var(--action-hover);
+    --bg: var(--surface-page);
+    --card-bg: var(--surface-card);
+    --text: var(--text-body);
+    --border: var(--line);
+    background: var(--surface-page);
 }
 
 /* ============================================================
-   深色模式：暖墨纸张（不是纯黑，不是紫）
+   加载 / 空状态
    ============================================================ */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --bg: oklch(17% 0.008 75);
-        --bg-hover: oklch(22% 0.010 75);
-        --card-bg: oklch(21% 0.010 75);
-        --text: oklch(94% 0.006 75);
-        --text-secondary: oklch(72% 0.010 75);
-        --border: oklch(30% 0.010 75);
-        --primary: var(--forest-300);
-        --primary-hover: var(--forest-200);
-    }
-    body {
-        background-image: none;
-        background-color: var(--bg);
-    }
-    .nav { background: oklch(17% 0.008 75 / 0.94); border-bottom-color: var(--border); }
-    .note-body { color: oklch(88% 0.006 75); }
-    .stats-bar-item { background: oklch(24% 0.010 75); }
-    .stats-bar-item-total { background: var(--forest-500); }
-    .note-body pre, .note-body code { background: oklch(24% 0.010 75); }
+.skeleton {
+    background: var(--surface-sunken);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    animation: xjyl-pulse 1.4s var(--ease) infinite;
+}
+
+@keyframes xjyl-pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.55; }
 }
 
 /* ============================================================
-   多端兼容：保持四档断点，仅在 token 层微调密度（不改布局结构）
+   响应式：只调密度，不改结构
    ============================================================ */
 @media (max-width: 768px) {
     :root {
-        --radius: 8px;
-        --shadow: 0 1px 2px oklch(20% 0.008 75 / 0.05);
+        --radius-md: 8px;
+        --radius-lg: 12px;
     }
-    body { background-size: 20px 20px; }
-    .note-body { font-size: 1rem; line-height: 1.8; }
+    body {
+        background-size: 20px 20px;
+        font-size: var(--text-base);
+    }
+    .note-body {
+        font-size: 1rem;
+        line-height: 1.8;
+    }
+    .nav .actions button,
+    .btn-primary,
+    .btn-secondary {
+        min-height: 44px;
+    }
 }
 
 @media (min-width: 1440px) {
-    .note-body { max-width: 72ch; }
+    .note-body,
+    .note-header {
+        max-width: 40em;
+    }
 }
 
-/* 无障碍：尊重减少动画（与 design-responsive.css 一致） */
+/* ============================================================
+   动效偏好
+   ============================================================ */
 @media (prefers-reduced-motion: reduce) {
-    .note-card::before { transition: none; }
+    .note-card::before {
+        transition: none;
+    }
+    .note-card:hover {
+        transform: none;
+    }
+    .skeleton {
+        animation: none;
+    }
+    /* 全局 transition/animation 与 smooth scroll 的降级由 design-responsive.css 统一处理 */
+}
+
+/* ============================================================
+   多端适配补充（移动 / 平板 / 触屏 / 安全区）
+   ------------------------------------------------------------
+   说明：tokens 为最后加载的主样式，补充规则放在此处生效最稳
+   ============================================================ */
+/* 兼容旧页面组件类：只做颜色/尺寸语义化，不改结构 */
+.login-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+.login-card .btn-login {
+    background: var(--action);
+    color: var(--action-fg);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-action);
+    font-weight: 500;
+    transition: background-color var(--dur-fast) var(--ease);
+}
+.login-card .btn-login:hover {
+    background: var(--action-hover);
+}
+.login-card .btn-login:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+.login-card .form-group input {
+    background: var(--surface-card);
+    color: var(--text-body);
+    border-color: var(--line-strong);
+}
+
+.step-btn,
+.btn-submit {
+    background: var(--action);
+    color: var(--action-fg);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-action);
+}
+.step-btn:hover,
+.btn-submit:hover {
+    background: var(--action-hover);
+}
+.step-btn:disabled,
+.btn-submit:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+/* 触屏设备：tap 后的 hover 位移/阴影不粘滞 */
+@media (hover: none) {
+    .note-card:hover {
+        transform: none;
+        box-shadow: var(--shadow-card);
+        border-color: var(--line);
+    }
+    .note-card:hover::before {
+        opacity: 0;
+    }
+    .btn-primary:hover,
+    .btn-secondary:hover,
+    .btn-query:hover,
+    .btn-login:hover,
+    .step-btn:hover {
+        transition: none;
+    }
+}
+
+/* 小屏：iOS 聚焦不放大（输入控件 16px）；长内容不撑破卡片 */
+@media (max-width: 768px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+    .note-card,
+    .pinned-card,
+    .recent-card {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .stats-bar-item {
+        min-height: 44px;
+    }
+    .login-card {
+        padding: 32px 22px;
+    }
+    .skip-link:focus {
+        left: var(--space-3);
+        top: var(--space-2);
+    }
+}
+
+/* 极窄屏（≤360px）：品牌字标收敛，避免导航挤压换行 */
+@media (max-width: 380px) {
+    .nav .brand-text {
+        font-size: var(--text-md);
+    }
+    .note-body {
+        font-size: 1rem;
+    }
+}
+
+/* 横屏矮屏（手机横放）：登录页不裁切 */
+@media (max-height: 480px) and (orientation: landscape) {
+    .login-page {
+        align-items: flex-start;
+        padding-top: var(--space-6);
+        padding-bottom: var(--space-6);
+    }
+}
+
+/* 底部安全区（全面屏手势条） */
+@supports (padding: env(safe-area-inset-bottom)) {
+    body {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
 }

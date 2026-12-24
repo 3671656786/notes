@@ -2,62 +2,98 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+    (function () {
+      var KEY = 'xjyl-theme';
+      var root = document.documentElement;
+      var saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) {}
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      function apply() {
+        root.setAttribute('data-theme', saved === 'light' || saved === 'dark'
+          ? saved
+          : (mq.matches ? 'dark' : 'light'));
+      }
+      apply();
+      try {
+        if (mq.addEventListener) {
+          mq.addEventListener('change', function () {
+            var cur = null; try { cur = localStorage.getItem(KEY); } catch (e2) {}
+            if (!cur) apply();
+          });
+        } else if (mq.addListener) {
+          mq.addListener(function () {
+            var cur = null; try { cur = localStorage.getItem(KEY); } catch (e2) {}
+            if (!cur) apply();
+          });
+        }
+      } catch (e3) {}
+      window.__setTheme = function (t) {
+        try { localStorage.setItem(KEY, t); } catch (e4) {}
+        root.setAttribute('data-theme', t);
+      };
+    })();
+    </script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>安全验证 - 随心云笔记</title>
+    <link rel="stylesheet" href="/design-tokens.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        :root {
-            --paper-0: #fffdfa;
-            --paper-50: #faf7f1;
-            --paper-100: #f3eee4;
-            --paper-200: #e6dfd2;
-            --paper-400: #a89f8e;
-            --paper-600: #6b6355;
-            --paper-800: #2f2b25;
-            --forest-600: #2f6b52;
-            --forest-700: #24523f;
-            --forest-800: #1b3d2f;
-            --danger: #b3261e;
-        }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
-            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-body);
+            min-height: 100vh; min-height: 100dvh;
+            display: flex; align-items: center; justify-content: center;
             background:
-                radial-gradient(1200px 600px at 50% -10%, #eef6f1 0%, transparent 60%),
-                var(--paper-50);
-            padding: 20px; color: var(--paper-800);
+                radial-gradient(circle at 50% -10%, var(--action-soft) 0%, transparent 60%),
+                var(--surface-page);
+            padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+            color: var(--text-body);
+            font-size: var(--text-base);
+            line-height: var(--leading-ui);
         }
         .card {
-            background: var(--paper-0); border: 1px solid var(--paper-200);
-            border-radius: 18px; padding: 40px 34px; max-width: 440px; width: 100%;
-            box-shadow: 0 1px 2px rgba(31,27,22,.04), 0 12px 32px -8px rgba(31,27,22,.12);
+            background: var(--surface-card); color: var(--text-body);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg); padding: 40px 34px;
+            max-width: 440px; width: 100%;
+            box-shadow: var(--shadow-raised);
             text-align: center;
         }
         .icon {
-            width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%;
+            width: 56px; height: 56px; margin: 0 auto 14px; border-radius: var(--radius-md);
             display: flex; align-items: center; justify-content: center; font-size: 28px;
-            background: #eaf4ee; color: var(--forest-600);
+            background: var(--action-soft); color: var(--text-link);
         }
-        h1 { font-size: 21px; margin-bottom: 10px; color: var(--forest-800); letter-spacing: .5px; }
-        p { font-size: 14px; color: var(--paper-600); line-height: 1.75; margin-bottom: 22px; }
+        h1 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 10px; color: var(--text-strong); letter-spacing: 0; }
+        p { font-size: var(--text-base); color: var(--text-subtle); line-height: 1.75; margin-bottom: 22px; }
         .widget-box { display: flex; justify-content: center; margin: 6px 0 14px; min-height: 65px; }
-        .msg { font-size: 13px; min-height: 20px; color: var(--paper-600); line-height: 1.6; }
+        .msg { font-size: var(--text-sm); min-height: 20px; color: var(--text-subtle); line-height: 1.6; }
         .msg.error { color: var(--danger); }
-        .msg.ok { color: var(--forest-600); }
-        .hint { margin-top: 18px; font-size: 12px; color: var(--paper-400); line-height: 1.6; }
+        .msg.ok { color: var(--success); }
+        .hint { margin-top: 18px; font-size: var(--text-xs); color: var(--text-faint); line-height: 1.6; }
         .retry-btn {
-            margin-top: 14px; padding: 8px 18px; border: 1px solid var(--forest-600);
-            background: var(--forest-600); color: #fff; border-radius: 9px;
-            font-size: 13px; cursor: pointer; transition: background .15s;
+            margin-top: 14px; padding: 0 18px; min-height: 40px;
+            border: 1px solid transparent; border-radius: var(--radius-sm);
+            background: var(--action); color: var(--action-fg);
+            font-size: var(--text-base); font-weight: 500; cursor: pointer;
+            box-shadow: var(--shadow-action);
+            transition: background-color var(--dur-fast) var(--ease);
         }
-        .retry-btn:hover { background: var(--forest-700); }
-        .diag { margin-top: 10px; font-size: 11px; color: var(--paper-400); line-height: 1.6; word-break: break-all; }
+        .retry-btn:hover { background: var(--action-hover); }
+        .diag { margin-top: 10px; font-size: 11px; color: var(--text-faint); line-height: 1.6; word-break: break-all; }
         .spin {
-            display: inline-block; width: 15px; height: 15px; border: 2px solid var(--paper-200);
-            border-top-color: var(--forest-600); border-radius: 50%; animation: spin .8s linear infinite;
+            display: inline-block; width: 15px; height: 15px; border: 2px solid var(--line);
+            border-top-color: var(--action); border-radius: 50%; animation: spin .8s linear infinite;
             vertical-align: -2px; margin-right: 6px;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+            .spin { animation: none; }
+        }
+        @media (max-width: 480px) {
+            .card { padding: 32px 22px; }
+        }
     </style>
 </head>
 <body>
@@ -83,6 +119,8 @@
         var siteKey = null;
         var scriptUrl = null;
         var widgetWaitMs = 0;
+        var target = safeTarget(new URLSearchParams(location.search).get('redirect'));
+
         // 已有 30 分钟内的有效验证 → 直接回原页面，不再让用户重复验证
         try {
             fetch('/api/turnstile/status', { credentials: 'include', cache: 'no-store' })
@@ -92,8 +130,6 @@
                 })
                 .catch(function () {});
         } catch (e) {}
-
-        var target = safeTarget(new URLSearchParams(location.search).get('redirect'));
 
         // Cloudflare Turnstile 错误码 → 中文可读原因
         function explainError(code) {

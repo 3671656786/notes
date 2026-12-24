@@ -1,5 +1,5 @@
 /* public/submit-enhance.css
-   投稿界面体验增强样式（纸张感 + 森林青绿，与主界面设计系统一致）
+   投稿界面体验增强样式（纸张感 + 森林青绿，语义 token 适配暗色）
    叠加在 submit.css 之后，不改动原有布局结构 */
 
 /* ---------- 草稿恢复提示 ---------- */
@@ -9,34 +9,34 @@
     gap: 10px;
     padding: 9px 14px;
     margin-bottom: 14px;
-    background: var(--forest-50, #eef5ef);
-    border: 1px solid var(--forest-200, #c7dfd0);
-    border-radius: var(--radius-sm, 6px);
-    color: var(--forest-700, #245c47);
+    background: var(--action-soft);
+    border: 1px solid var(--line-accent);
+    border-radius: var(--radius-sm);
+    color: var(--text-link);
     font-size: 13px;
 }
 .draft-hint button {
     margin-left: auto;
     background: none;
-    border: 1px solid var(--forest-300, #a9cdb7);
-    color: var(--forest-700, #245c47);
+    border: 1px solid var(--line-accent);
+    color: var(--text-link);
     border-radius: 5px;
     padding: 3px 10px;
     cursor: pointer;
     font-size: 12px;
 }
-.draft-hint button:hover { background: var(--forest-100, #dcece1); }
+.draft-hint button:hover { background: var(--surface-hover); }
 
 /* ---------- 上传中状态 ---------- */
 .attachment-drop-zone.uploading {
-    border-color: var(--forest-500, #3f9c78);
-    background: var(--forest-50, #eef5ef);
+    border-color: var(--action);
+    background: var(--action-soft);
     pointer-events: none;
     opacity: .75;
 }
 .attachment-drop-zone.uploading::after {
     content: '上传中，请稍候…';
-    color: var(--forest-700, #245c47);
+    color: var(--text-link);
     font-weight: 600;
 }
 
@@ -49,15 +49,27 @@
     font-weight: 600;
     line-height: 1.6;
 }
-.badge-pending  { background: var(--paper-100, #f4f1ea); color: var(--paper-700, #57534d); border: 1px solid var(--paper-300, #d6d0c4); }
-.badge-approved { background: var(--forest-50, #eef5ef);  color: var(--forest-700, #245c47); border: 1px solid var(--forest-200, #c7dfd0); }
-.badge-rejected { background: #fdf0ed; color: #a63d2a; border: 1px solid #f3cfc7; }
+.badge-pending {
+    background: var(--surface-sunken);
+    color: var(--text-subtle);
+    border: 1px solid var(--line);
+}
+.badge-approved {
+    background: var(--action-soft);
+    color: var(--text-link);
+    border: 1px solid var(--line-accent);
+}
+.badge-rejected {
+    background: var(--accent-soft);
+    color: var(--accent-fg);
+    border: 1px solid color-mix(in oklch, var(--accent) 40%, transparent);
+}
 
 /* ---------- 附件预览：缩略图 + 状态 ---------- */
 .attachment-preview-item {
     transition: background .15s ease;
 }
-.attachment-preview-item:hover { background: var(--paper-50, #faf8f3); }
+.attachment-preview-item:hover { background: var(--surface-hover); }
 
 /* ---------- 移动端优化 ---------- */
 @media (max-width: 768px) {
@@ -85,12 +97,4 @@
     .form-input, .md-textarea, .step-input { font-size: 16px; }
     /* 状态徽章在窄屏不换行挤压 */
     .draft-hint { flex-wrap: wrap; font-size: 12px; }
-}
-
-/* ---------- 深色模式 ---------- */
-@media (prefers-color-scheme: dark) {
-    .draft-hint { background: oklch(24% 0.015 155); border-color: oklch(35% 0.03 155); color: var(--forest-200, #a9cdb7); }
-    .badge-pending { background: oklch(26% 0.01 75); color: var(--paper-300, #cfc9bd); border-color: oklch(35% 0.01 75); }
-    .badge-approved { background: oklch(24% 0.015 155); color: var(--forest-200, #a9cdb7); border-color: oklch(35% 0.03 155); }
-    .badge-rejected { background: oklch(26% 0.03 25); color: #f0a99a; border-color: oklch(38% 0.04 25); }
 }

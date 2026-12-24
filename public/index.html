@@ -2,6 +2,39 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <script>
+    (function () {
+      var KEY = 'xjyl-theme';
+      var root = document.documentElement;
+      var saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) {}
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      function apply() {
+        root.setAttribute('data-theme', saved === 'light' || saved === 'dark'
+          ? saved
+          : (mq.matches ? 'dark' : 'light'));
+      }
+      apply();
+      try {
+        if (mq.addEventListener) {
+          mq.addEventListener('change', function () {
+            var cur = null; try { cur = localStorage.getItem(KEY); } catch (e2) {}
+            if (!cur) apply();
+          });
+        } else if (mq.addListener) {
+          mq.addListener(function () {
+            var cur = null; try { cur = localStorage.getItem(KEY); } catch (e2) {}
+            if (!cur) apply();
+          });
+        }
+      } catch (e3) {}
+      window.__setTheme = function (t) {
+        try { localStorage.setItem(KEY, t); } catch (e4) {}
+        root.setAttribute('data-theme', t);
+      };
+    })();
+    </script>
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>随心云笔记</title>
     <link rel="stylesheet" href="/style.css">
@@ -10,6 +43,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📝</text></svg>">
 </head>
 <body>
+    <a class="skip-link" href="#main">跳到正文</a>
     <nav class="nav">
         <a href="/" class="brand">
             <div class="logo">📝</div>
@@ -109,7 +143,7 @@
             </div>
         </aside>
 
-        <main class="main">
+        <main class="main" id="main">
             <section class="notes-section">
                 <div class="notes-header">
                     <h2 id="currentFolderTitle">

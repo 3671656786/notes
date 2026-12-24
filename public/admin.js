@@ -819,7 +819,7 @@ async function loadSubmissions() {
                         <td class="actions">
                             <button class="btn-tiny" onclick="viewSubmission(${s.id})">👁️ 查看</button>
                             ${currentSubStatus === 'pending' ? `
-                                <button class="btn-tiny" onclick="quickApprove(${s.id})" style="color:#10b981;">✅ 通过</button>
+                                <button class="btn-tiny" onclick="quickApprove(${s.id})" style="color:var(--success,#10b981);">✅ 通过</button>
                                 <button class="btn-tiny danger" onclick="quickReject(${s.id})">❌ 拒绝</button>
                             ` : ''}
                             ${currentSubStatus !== 'approved' ? `
@@ -867,7 +867,7 @@ window.viewSubmission = async function(id) {
                     }).join('')}
                 </div>
             </div>
-        ` : '<p style="color:#6b7280;font-size:13px;text-align:center;padding:12px;">无附件</p>';
+        ` : '<p style="color:var(--text-subtle,#6b7280);font-size:13px;text-align:center;padding:12px;">无附件</p>';
 
         const statusText = sub.status === 'pending' ? '待审核' : (sub.status === 'approved' ? '已通过' : '已拒绝');
         const statusColor = sub.status === 'pending' ? '#f59e0b' : (sub.status === 'approved' ? '#10b981' : '#ef4444');
@@ -881,7 +881,7 @@ window.viewSubmission = async function(id) {
                 <div>投稿时间：${formatTime(sub.created_at)}</div>
                 <div>当前状态：<strong style="color:${statusColor};">${statusText}</strong></div>
                 ${sub.query_token ? `<div>查询码：<strong style="font-family:monospace;">${escapeHtml(sub.query_token)}</strong></div>` : ''}
-                ${sub.reject_reason ? `<div>拒绝理由：<span style="color:#ef4444;">${escapeHtml(sub.reject_reason)}</span></div>` : ''}
+                ${sub.reject_reason ? `<div>拒绝理由：<span style="color:var(--danger,#ef4444);">${escapeHtml(sub.reject_reason)}</span></div>` : ''}
                 ${sub.approved_note_id ? `<div>已生成笔记：<a href="/note/${sub.approved_note_id}" target="_blank" style="color:var(--primary);">#${sub.approved_note_id}</a></div>` : ''}
             </div>
             <div class="sub-detail-title">${escapeHtml(sub.title)}</div>
@@ -1356,8 +1356,8 @@ window.loadSecurityStats = async function () {
         if (sumEl) {
             sumEl.innerHTML =
                 `<div class="stat-card"><div class="stat-icon">✅</div><div class="stat-info"><div class="stat-label">通过</div><div class="stat-value">${s.pass_count || 0}</div></div></div>` +
-                `<div class="stat-card"><div class="stat-icon">⛔</div><div class="stat-info"><div class="stat-label">未通过</div><div class="stat-value" style="color:#b3261e">${s.fail_count || 0}</div></div></div>` +
-                `<div class="stat-card"><div class="stat-icon">🚫</div><div class="stat-info"><div class="stat-label">被拦截</div><div class="stat-value" style="color:#9a5c14">${s.blocked_count || 0}</div></div></div>` +
+                `<div class="stat-card"><div class="stat-icon">⛔</div><div class="stat-info"><div class="stat-label">未通过</div><div class="stat-value" style="color:var(--danger,#b3261e)">${s.fail_count || 0}</div></div></div>` +
+                `<div class="stat-card"><div class="stat-icon">🚫</div><div class="stat-info"><div class="stat-label">被拦截</div><div class="stat-value" style="color:var(--accent-fg,#9a5c14)">${s.blocked_count || 0}</div></div></div>` +
                 `<div class="stat-card"><div class="stat-icon">🌐</div><div class="stat-info"><div class="stat-label">IP 数</div><div class="stat-value">${s.ips || 0}</div></div></div>`;
         }
         if (cntEl) cntEl.textContent = `共 ${s.total || 0} 条事件`;

@@ -26,7 +26,7 @@
 }
 .view-btn:hover { color: var(--text); }
 .view-btn.active {
-    background: #fff;
+    background: var(--surface-card);
     color: var(--primary);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
@@ -51,7 +51,7 @@
 }
 .admin-folder-tree h3 { font-size: 11px; margin-bottom: 8px; }
 .admin-folder-tree li { font-size: 13px; padding: 6px 10px; margin-bottom: 1px; }
-.admin-folder-tree li.active { background: var(--forest-50); }
+.admin-folder-tree li.active { background: var(--action-soft); }
 
 /* ==================== 管理卡片 ==================== */
 .note-card-managed {
@@ -75,7 +75,7 @@
     height: 30px;
     border-radius: 8px;
     border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--surface-card);
     cursor: pointer;
     font-size: 14px;
     line-height: 1;
@@ -90,7 +90,7 @@
 .note-card-actions .nc-btn:hover {
     background: var(--primary);
     border-color: var(--primary);
-    color: white;
+    color: var(--action-fg);
     transform: scale(1.08);
 }
 .note-card-actions .nc-btn.danger:hover {
@@ -103,7 +103,7 @@
     border: 1.5px solid var(--border);
     border-radius: 10px;
     overflow: hidden;
-    background: #fff;
+    background: var(--surface-card);
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 .md-editor:focus-within {
@@ -115,7 +115,7 @@
     align-items: center;
     gap: 2px;
     padding: 6px 10px;
-    background: #fafbfc;
+    background: var(--surface-sunken);
     border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
 }
@@ -138,7 +138,7 @@
 }
 .md-toolbar button:hover { background: var(--bg-hover); color: var(--primary); }
 .md-toolbar button:active { transform: scale(0.95); }
-.md-toolbar button.active { background: var(--primary); color: white; }
+.md-toolbar button.active { background: var(--primary); color: var(--action-fg); }
 .md-toolbar .md-toolbar-sep {
     width: 1px;
     height: 18px;
@@ -156,7 +156,7 @@
     background: oklch(48% 0.095 155 / 0.15);
     color: var(--primary);
 }
-.md-toolbar .md-preview-btn.active { background: var(--primary); color: white; }
+.md-toolbar .md-preview-btn.active { background: var(--primary); color: var(--action-fg); }
 .md-editor .note-content-textarea {
     border: none !important;
     border-radius: 0 !important;
@@ -166,7 +166,7 @@
 .md-editor .note-content-textarea:focus {
     border: none !important;
     box-shadow: none !important;
-    background: #fff;
+    background: var(--surface-card);
 }
 .md-preview-panel {
     padding: 20px 24px;
@@ -174,7 +174,7 @@
     font-size: 15px;
     line-height: 1.8;
     color: var(--text);
-    background: #fff;
+    background: var(--surface-card);
     overflow-x: auto;
     word-wrap: break-word;
 }
@@ -190,11 +190,11 @@
 .md-preview-panel ul, .md-preview-panel ol { padding-left: 1.6em; margin: 0.5em 0; }
 .md-preview-panel blockquote {
     border-left: 4px solid var(--primary);
-    background: var(--forest-50);
+    background: var(--action-soft);
     padding: 10px 16px;
     margin: 0.8em 0;
     border-radius: 6px;
-    color: #4b5563;
+    color: var(--text-subtle);
 }
 .md-preview-panel img, .md-preview-panel video {
     max-width: 100%;
@@ -214,7 +214,7 @@
 }
 .md-preview-panel th { background: var(--bg); font-weight: 600; }
 .md-preview-panel code:not([id]) {
-    background: #f1f5f9;
+    background: var(--surface-sunken);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: 'Consolas', 'Monaco', monospace;
@@ -255,7 +255,7 @@
     transition: all 0.15s;
 }
 .md-code-block .md-code-copy:hover {
-    background: #334155;
+    background: var(--surface-sunken);
     border-color: #64748b;
     color: #fff;
 }
@@ -263,7 +263,7 @@
     margin: 0;
     padding: 14px 18px;
     overflow-x: auto;
-    color: #e2e8f0;
+    color: var(--line-strong);
     font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
     font-size: 13px;
     line-height: 1.7;
@@ -296,7 +296,7 @@
 .md-hint { opacity: 0.75; }
 .file-input-label.dragover {
     border-color: var(--primary) !important;
-    background: #f0f4ff !important;
+    background: var(--action-soft) !important;
     color: var(--primary) !important;
     transform: scale(1.02);
     box-shadow: 0 4px 12px oklch(48% 0.095 155 / 0.15);
@@ -327,7 +327,7 @@
 }
 .md-preview-panel .img-protected .img-error {
     color: var(--danger);
-    background: #fef2f2;
+    background: color-mix(in oklch, var(--danger) 10%, var(--surface-card));
     border-radius: 8px;
     padding: 16px 24px;
 }
@@ -354,7 +354,7 @@
 }
 .sub-status-tab:hover { color: var(--text); }
 .sub-status-tab.active {
-    background: #fff;
+    background: var(--surface-card);
     color: var(--primary);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
@@ -376,7 +376,7 @@
     padding: 16px 24px;
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
-    background: white;
+    background: var(--surface-card);
 }
 .modal-submission-detail .modal-header h3 {
     font-size: 17px;
@@ -401,7 +401,7 @@
     justify-content: flex-end;
     gap: 10px;
     flex-shrink: 0;
-    background: white;
+    background: var(--surface-card);
 }
 
 /* 投稿详情内容 */
@@ -437,16 +437,16 @@
 .sub-detail-content ul, .sub-detail-content ol { padding-left: 1.5em; margin: 0.5em 0; }
 .sub-detail-content blockquote {
     border-left: 4px solid var(--primary);
-    background: var(--forest-50);
+    background: var(--action-soft);
     padding: 10px 14px;
     margin: 0.6em 0;
     border-radius: 6px;
-    color: #4b5563;
+    color: var(--text-subtle);
     font-size: 14px;
 }
 .sub-detail-content pre {
     background: #1e293b;
-    color: #e2e8f0;
+    color: var(--line-strong);
     padding: 12px 16px;
     border-radius: 8px;
     overflow-x: auto;
@@ -456,7 +456,7 @@
     margin: 0.8em 0;
 }
 .sub-detail-content code {
-    background: #f1f5f9;
+    background: var(--surface-sunken);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: 'Consolas', 'Monaco', monospace;
@@ -519,7 +519,7 @@
     padding: 4px 10px;
     border-radius: 12px;
     border: 1px solid var(--border);
-    background: white;
+    background: var(--surface-card);
     font-size: 12px;
     cursor: pointer;
     color: var(--text);
@@ -529,7 +529,7 @@
 .sub-detail-att-item .att-actions button:hover {
     border-color: var(--primary);
     color: var(--primary);
-    background: var(--forest-50);
+    background: var(--action-soft);
 }
 
 /* 危险/主按钮 */
@@ -543,7 +543,7 @@
     cursor: pointer;
     transition: all 0.15s;
     font-family: inherit;
-    color: white;
+    color: var(--action-fg);
 }
 .btn-danger {
     background: linear-gradient(135deg, #ef4444, #f87171);
@@ -563,8 +563,8 @@
 }
 
 /* 投稿码状态徽章 */
-.code-badge.enabled { background: #d1fae5; color: #065f46; }
-.code-badge.disabled { background: #f3f4f6; color: #6b7280; }
+.code-badge.enabled { background: color-mix(in oklch, var(--success) 12%, var(--surface-card)); color: var(--success); }
+.code-badge.disabled { background: var(--surface-sunken); color: var(--text-subtle); }
 
 /* ==================== 响应式 ==================== */
 @media (max-width: 1024px) {
@@ -649,32 +649,32 @@
 
 /* ==================== 置顶按钮 ==================== */
 .note-card-actions .nc-btn.pin {
-    color: #92400e;
-    background: rgba(255, 255, 255, 0.95);
+    color: var(--accent-fg);
+    background: var(--surface-card);
 }
 .note-card-actions .nc-btn.pin.active {
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
-    border-color: #f59e0b;
-    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
     box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
 }
 .note-card-actions .nc-btn.pin:hover {
-    background: #fbbf24;
-    border-color: #f59e0b;
-    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
 }
 .note-card-actions .nc-btn.pin.active:hover {
-    background: #f59e0b;
+    background: var(--warning);
 }
 
 /* 卡片上的置顶样式 */
 .note-card-managed.note-card-pinned {
-    border-left: 3px solid #f59e0b;
-    background: linear-gradient(135deg, #fffbf0 0%, #ffffff 100%);
+    border-left: 3px solid var(--accent);
+    background: var(--surface-card);
 }
 .recent-badge.pinned-badge {
-    color: #92400e;
-    background: rgba(245, 158, 11, 0.15);
+    color: var(--accent-fg);
+    background: var(--accent-soft);
 }
 
 /* 表格里的置顶按钮 */
@@ -683,7 +683,7 @@
     height: 30px;
     border-radius: 8px;
     border: 1px solid var(--border);
-    background: #fff;
+    background: var(--surface-card);
     cursor: pointer;
     font-size: 14px;
     padding: 0;
@@ -702,9 +702,9 @@
 .pin-toggle.active {
     opacity: 1;
     filter: none;
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
-    border-color: #f59e0b;
-    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: var(--shadow-action);
 }
 .pin-toggle.active:hover {
     transform: scale(1.08);
@@ -716,13 +716,13 @@
     font-size: 11px; line-height: 1.7; padding: 1px 7px; border-radius: 7px;
     white-space: nowrap; border: 1px solid transparent;
 }
-.media-badge.file { background: #eef6f1; color: #2f6b52; border-color: #d5e8dd; }
-.media-badge.img  { background: #fdf3e7; color: #9a5c14; border-color: #f0e0c8; }
-.attach-badge.img-badge { background: #fdf3e7; color: #9a5c14; }
+.media-badge.file { background: var(--action-soft); color: var(--text-link); border-color: var(--line-accent); }
+.media-badge.img  { background: var(--accent-soft); color: #9a5c14; border-color: var(--line-accent); }
+.attach-badge.img-badge { background: var(--accent-soft); color: #9a5c14; }
 
 /* 表格：更清晰的层次与更好的触控目标 */
 .admin-table tbody tr { transition: background .15s ease; }
-.admin-table tbody tr:hover { background: rgba(47, 107, 82, .04); }
+.admin-table tbody tr:hover { background: var(--surface-hover); }
 .admin-table td.actions { white-space: nowrap; }
 .admin-table td.actions .btn-tiny { margin-right: 6px; }
 .admin-table td.actions .btn-tiny:last-child { margin-right: 0; }
@@ -744,12 +744,12 @@
     display: inline-flex; align-items: center; gap: 4px;
     padding: 5px 12px; border-radius: 8px; cursor: pointer;
     font-size: 13px; line-height: 1.6;
-    background: rgba(47, 107, 82, .08); color: #2f6b52;
-    border: 1px solid rgba(47, 107, 82, .22);
+    background: var(--action-soft); color: var(--text-link);
+    border: 1px solid var(--line-accent);
     transition: background .15s ease, border-color .15s ease;
     white-space: nowrap;
 }
-.nav-restart:hover { background: rgba(47, 107, 82, .16); border-color: rgba(47, 107, 82, .38); }
+.nav-restart:hover { background: var(--surface-hover); border-color: var(--line-hover); }
 .nav-restart:disabled { opacity: .65; cursor: progress; }
 @media (max-width: 640px) {
     .nav .actions .nav-restart { padding: 4px 9px; font-size: 12px; }
@@ -759,7 +759,7 @@
 /* v1.2.2 统计筛选控件 */
 .stats-filter {
     padding: 5px 8px; border: 1px solid var(--border, #e5e0d6); border-radius: 8px;
-    background: #fffdfa; color: var(--text, #2b2925); font-size: 13px; line-height: 1.5;
+    background: var(--surface-card); color: var(--text-body); font-size: 13px; line-height: 1.5;
 }
 .stats-filter:focus { outline: 2px solid rgba(47,122,95,.25); border-color: #2f7a5f; }
 @media (max-width: 640px) {

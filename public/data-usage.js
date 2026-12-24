@@ -51,8 +51,8 @@
         panel.style.cssText = [
             'position:fixed', 'right:16px', 'bottom:16px', 'z-index:9999',
             'min-width:170px', 'max-width:270px',
-            'background:var(--paper-0,#faf8f3)', 'color:var(--text,#2b2925)',
-            'border:1px solid var(--border,#e5e0d6)', 'border-radius:12px',
+            'background:var(--surface-raised,#faf8f3)', 'color:var(--text-body,#2b2925)',
+            'border:1px solid var(--line,#e5e0d6)', 'border-radius:12px',
             'box-shadow:0 6px 20px -6px rgba(43,41,37,.18)',
             'font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
             'overflow:hidden'
@@ -65,11 +65,11 @@
             'padding:8px 11px;background:none;border:0;cursor:pointer;color:inherit;font:inherit;text-align:left;';
 
         var dot = document.createElement('span');
-        dot.style.cssText = 'width:6px;height:6px;border-radius:50%;background:var(--primary,#2f7a5f);flex:0 0 auto;';
+        dot.style.cssText = 'width:6px;height:6px;border-radius:50%;background:var(--action,#2f7a5f);flex:0 0 auto;';
 
         var title = document.createElement('span');
         title.textContent = '本次流量';
-        title.style.cssText = 'font-size:11px;color:var(--text-secondary,#6b665d);white-space:nowrap;';
+        title.style.cssText = 'font-size:11px;color:var(--text-subtle,#6b665d);white-space:nowrap;';
 
         var total = document.createElement('span');
         total.textContent = '0 B';
@@ -78,11 +78,11 @@
 
         var hint = document.createElement('span');
         hint.textContent = '明细';
-        hint.style.cssText = 'font-size:10px;color:var(--text-secondary,#9a938a);white-space:nowrap;';
+        hint.style.cssText = 'font-size:10px;color:var(--text-subtle,#9a938a);white-space:nowrap;';
 
         var chevron = document.createElement('span');
-        chevron.style.cssText = 'width:6px;height:6px;border-right:1.5px solid var(--text-secondary,#6b665d);' +
-            'border-bottom:1.5px solid var(--text-secondary,#6b665d);transform:rotate(225deg);' +
+        chevron.style.cssText = 'width:6px;height:6px;border-right:1.5px solid var(--text-subtle,#6b665d);' +
+            'border-bottom:1.5px solid var(--text-subtle,#6b665d);transform:rotate(225deg);' +
             'transition:transform .2s;flex:0 0 auto;';
 
         head.appendChild(dot);
@@ -92,12 +92,12 @@
         head.appendChild(chevron);
 
         var body = document.createElement('div');
-        body.style.cssText = 'border-top:1px solid var(--border,#eee8dc);padding:8px 11px 10px;';
+        body.style.cssText = 'border-top:1px solid var(--line,#eee8dc);padding:8px 11px 10px;';
 
         var bar = document.createElement('div');
-        bar.style.cssText = 'height:3px;background:var(--paper-200,#e5e0d6);border-radius:2px;margin:0 0 8px;overflow:hidden;';
+        bar.style.cssText = 'height:3px;background:var(--line-strong,#e5e0d6);border-radius:2px;margin:0 0 8px;overflow:hidden;';
         var barInner = document.createElement('div');
-        barInner.style.cssText = 'height:100%;width:0;background:var(--primary,#2f7a5f);border-radius:2px;transition:width .6s linear;';
+        barInner.style.cssText = 'height:100%;width:0;background:var(--action,#2f7a5f);border-radius:2px;transition:width .6s linear;';
         bar.appendChild(barInner);
 
         var detail = document.createElement('div');
@@ -150,20 +150,20 @@
             var rows = state.items.slice(-4).reverse();
             var html = rows.map(function (it) {
                 return '<div style="display:flex;justify-content:space-between;gap:10px;">' +
-                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary,#6b665d);">' +
+                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-subtle,#6b665d);">' +
                     escapeHtml(it.name) + '</span>' +
-                    '<span style="font-variant-numeric:tabular-nums;color:var(--text,#2b2925);flex:0 0 auto;">' +
+                    '<span style="font-variant-numeric:tabular-nums;color:var(--text-body,#2b2925);flex:0 0 auto;">' +
                     formatSize(it.bytes) + '</span></div>';
             }).join('');
 
             if (state.cached > 0 || state.cachedCount > 0) {
                 var cachedText = state.cached > 0 ? formatSize(state.cached) : (state.cachedCount + ' 项');
                 html += '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:2px;' +
-                    'padding-top:5px;border-top:1px dashed var(--border,#e5e0d6);color:#9a5c14;">' +
+                    'padding-top:5px;border-top:1px dashed var(--line,#e5e0d6);color:var(--accent-fg,#9a5c14);">' +
                     '<span>已缓存（无网络消耗）</span>' +
                     '<span style="font-variant-numeric:tabular-nums;">' + cachedText + '</span></div>';
             }
-            els.detail.innerHTML = html || '<div style="color:var(--text-secondary,#9a938a);">暂无请求</div>';
+            els.detail.innerHTML = html || '<div style="color:var(--text-subtle,#9a938a);">暂无请求</div>';
         }
         if (immediate) els.total.style.opacity = '1';
     }

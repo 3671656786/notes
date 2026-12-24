@@ -4,14 +4,14 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
-    --primary: var(--forest-600);
+    --primary: var(--action);
     --primary-hover: #3a5bd6;
     --primary-gradient: linear-gradient(135deg, #2f7a5f, #3f9c78);
     --bg: #f5f7fb;
     --card-bg: #ffffff;
     --text: #1a1d24;
     --text-secondary: #6b7280;
-    --border: #e5e7eb;
+    --border: var(--line);
     --success: #10b981;
     --warning: #f59e0b;
     --danger: #ef4444;
@@ -33,7 +33,7 @@ body {
 
 /* ==================== 顶部导航 ==================== */
 .submit-header {
-    background: #fff;
+    background: var(--surface-card);
     border-bottom: 1px solid var(--border);
     padding: 0 20px;
     height: 60px;
@@ -88,7 +88,7 @@ body {
 .submit-query-btn:hover {
     border-color: var(--primary);
     color: var(--primary);
-    background: var(--forest-50);
+    background: var(--action-soft);
 }
 
 /* ==================== 主容器 ==================== */
@@ -113,17 +113,17 @@ body {
     align-items: center;
     gap: 10px;
     padding: 12px 18px;
-    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    background: linear-gradient(135deg, #fef3c7, color-mix(in oklch, var(--warning) 35%, var(--line)));
     border: 1px solid #fbbf24;
     border-radius: var(--radius);
     margin-bottom: 16px;
     font-size: 14px;
-    color: #92400e;
+    color: var(--accent-fg);
 }
 .editing-banner-icon { font-size: 18px; }
 .editing-banner-text { flex: 1; }
 .editing-banner-text strong {
-    color: #78350f;
+    color: var(--accent-fg);
     font-family: 'Consolas', monospace;
 }
 .editing-banner-cancel {
@@ -132,13 +132,13 @@ body {
     border: 1px solid #f59e0b;
     border-radius: 14px;
     font-size: 12px;
-    color: #92400e;
+    color: var(--accent-fg);
     cursor: pointer;
     font-family: inherit;
     transition: all 0.15s;
 }
 .editing-banner-cancel:hover {
-    background: #f59e0b;
+    background: var(--warning);
     color: #fff;
 }
 
@@ -148,12 +148,12 @@ body {
     align-items: center;
     gap: 12px;
     padding: 14px 20px;
-    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    background: linear-gradient(135deg, #fef3c7, color-mix(in oklch, var(--warning) 35%, var(--line)));
     border: 1px solid #fbbf24;
     border-radius: var(--radius);
     margin-bottom: 16px;
     font-size: 14px;
-    color: #92400e;
+    color: var(--accent-fg);
     line-height: 1.6;
 }
 .exhausted-icon {
@@ -164,13 +164,13 @@ body {
     flex: 1;
 }
 .exhausted-text strong {
-    color: #78350f;
+    color: var(--accent-fg);
     font-weight: 600;
 }
 
 /* ==================== 第一步：验证码 ==================== */
 .step-card {
-    background: #fff;
+    background: var(--surface-card);
     border-radius: var(--radius);
     padding: 48px 40px;
     box-shadow: var(--shadow);
@@ -236,7 +236,7 @@ body {
 
 /* ==================== 第二步：投稿表单 ==================== */
 .form-card {
-    background: #fff;
+    background: var(--surface-card);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     padding: 32px;
@@ -288,7 +288,7 @@ body {
     font-size: 14px;
     outline: none;
     font-family: inherit;
-    background: #fff;
+    background: var(--surface-card);
     transition: border-color 0.15s;
 }
 .form-input:focus {
@@ -327,7 +327,7 @@ body {
     opacity: 0.6;
     cursor: not-allowed;
     transform: none;
-    background: #9ca3af;
+    background: var(--line-strong);
     box-shadow: none;
 }
 .form-error {
@@ -343,7 +343,7 @@ body {
     border: 1.5px solid var(--border);
     border-radius: 10px;
     overflow: hidden;
-    background: #fff;
+    background: var(--surface-card);
 }
 .md-editor:focus-within {
     border-color: var(--primary);
@@ -354,7 +354,7 @@ body {
     align-items: center;
     gap: 2px;
     padding: 6px 10px;
-    background: #fafbfc;
+    background: var(--surface-sunken);
     border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
 }
@@ -375,7 +375,7 @@ body {
     justify-content: center;
 }
 .md-toolbar button:hover {
-    background: #eef0f3;
+    background: var(--surface-sunken);
     color: var(--primary);
 }
 .md-toolbar button.active {
@@ -405,7 +405,7 @@ body {
     font-size: 14px;
     line-height: 1.7;
     resize: vertical;
-    background: #fff;
+    background: var(--surface-card);
     color: var(--text);
 }
 .md-preview-panel {
@@ -430,11 +430,11 @@ body {
 .md-preview-panel ol { padding-left: 1.6em; margin: 0.5em 0; }
 .md-preview-panel blockquote {
     border-left: 4px solid var(--primary);
-    background: var(--forest-50);
+    background: var(--action-soft);
     padding: 10px 16px;
     margin: 0.8em 0;
     border-radius: 6px;
-    color: #4b5563;
+    color: var(--text-subtle);
 }
 .md-preview-panel img,
 .md-preview-panel video {
@@ -447,7 +447,7 @@ body {
     text-decoration: underline;
 }
 .md-preview-panel code:not([id]) {
-    background: #f1f5f9;
+    background: var(--surface-sunken);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: 'Consolas', monospace;
@@ -504,7 +504,7 @@ body {
     font-family: inherit;
 }
 .md-code-block .md-code-copy:hover {
-    background: #334155;
+    background: var(--surface-sunken);
     color: #fff;
 }
 .md-code-block pre {
@@ -568,7 +568,7 @@ body {
 }
 .img-protected .img-error {
     color: var(--danger);
-    background: #fef2f2;
+    background: color-mix(in oklch, var(--danger) 10%, var(--surface-card));
     border-radius: 8px;
 }
 
@@ -580,7 +580,7 @@ body {
     padding: 20px;
     border: 2px dashed var(--border);
     border-radius: var(--radius-sm);
-    background: #fafbfc;
+    background: var(--surface-sunken);
     cursor: pointer;
     transition: all 0.15s;
     font-size: 14px;
@@ -590,7 +590,7 @@ body {
 .attachment-drop-zone:hover,
 .attachment-drop-zone.dragover {
     border-color: var(--primary);
-    background: #f0f4ff;
+    background: var(--action-soft);
     color: var(--primary);
 }
 .attachment-drop-zone input[type="file"] {
@@ -637,14 +637,14 @@ body {
     font-family: inherit;
 }
 .attachment-preview-item .att-remove:hover {
-    background: #fff5f5;
+    background: color-mix(in oklch, var(--danger) 10%, var(--surface-card));
     border-color: var(--danger);
 }
 
 /* ==================== 我的投稿列表 ==================== */
 .my-submissions-card {
     margin-top: 24px;
-    background: #fff;
+    background: var(--surface-card);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     padding: 24px;
@@ -671,7 +671,7 @@ body {
     border-color: #86efac;
 }
 .my-sub-item.approved-item:hover {
-    border-color: #10b981;
+    border-color: var(--success);
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
     transform: translateY(-1px);
 }
@@ -703,9 +703,9 @@ body {
     white-space: nowrap;
     flex-shrink: 0;
 }
-.my-sub-badge.pending { background: #fef3c7; color: #92400e; }
-.my-sub-badge.approved { background: #d1fae5; color: #065f46; }
-.my-sub-badge.rejected { background: #fee2e2; color: #991b1b; }
+.my-sub-badge.pending { background: color-mix(in oklch, var(--warning) 16%, var(--surface-card)); color: var(--accent-fg); }
+.my-sub-badge.approved { background: color-mix(in oklch, var(--success) 12%, var(--surface-card)); color: var(--success); }
+.my-sub-badge.rejected { background: color-mix(in oklch, var(--danger) 14%, var(--surface-card)); color: var(--danger); }
 .my-sub-actions {
     display: flex;
     gap: 8px;
@@ -715,7 +715,7 @@ body {
     padding: 6px 14px;
     border-radius: 14px;
     border: 1px solid var(--border);
-    background: #fff;
+    background: var(--surface-card);
     font-size: 12.5px;
     cursor: pointer;
     transition: all 0.15s;
@@ -739,15 +739,15 @@ body {
 .my-sub-reason {
     margin-top: 6px;
     padding: 6px 10px;
-    background: #fef2f2;
+    background: color-mix(in oklch, var(--danger) 10%, var(--surface-card));
     border-radius: 6px;
     font-size: 12px;
-    color: #991b1b;
+    color: var(--danger);
 }
 
 /* ==================== 成功页 ==================== */
 .success-card {
-    background: #fff;
+    background: var(--surface-card);
     border-radius: var(--radius);
     padding: 48px 40px;
     box-shadow: var(--shadow);
@@ -783,15 +783,15 @@ body {
 
 /* 查询码展示 */
 .query-token-box {
-    background: linear-gradient(135deg, #eff6ff, #dbeafe);
-    border: 2px dashed #93c5fd;
+    background: var(--action-soft);
+    border: 2px dashed var(--line-accent);
     border-radius: 12px;
     padding: 20px;
     margin-bottom: 24px;
 }
 .query-token-label {
     font-size: 13px;
-    color: #1e40af;
+    color: var(--text-link);
     font-weight: 600;
     margin-bottom: 8px;
 }
@@ -802,19 +802,19 @@ body {
     color: #1e3a8a;
     letter-spacing: 3px;
     padding: 12px;
-    background: #fff;
+    background: var(--surface-card);
     border-radius: 8px;
     margin-bottom: 8px;
     user-select: all;
 }
 .query-token-hint {
     font-size: 12px;
-    color: #1e40af;
+    color: var(--text-link);
     margin-bottom: 12px;
 }
 .query-token-copy {
     padding: 8px 20px;
-    background: #2563eb;
+    background: var(--action);
     color: #fff;
     border: none;
     border-radius: 20px;
@@ -824,7 +824,7 @@ body {
     transition: all 0.15s;
 }
 .query-token-copy:hover {
-    background: #1d4ed8;
+    background: var(--action-hover);
 }
 
 .success-actions {
@@ -846,7 +846,7 @@ body {
 .btn-secondary:hover {
     border-color: var(--primary);
     color: var(--primary);
-    background: var(--forest-50);
+    background: var(--action-soft);
 }
 
 /* ==================== 弹窗 ==================== */
@@ -864,7 +864,7 @@ body {
     display: flex;
 }
 .modal-box {
-    background: #fff;
+    background: var(--surface-card);
     border-radius: var(--radius);
     padding: 28px;
     width: 100%;
@@ -950,24 +950,24 @@ body {
     margin-top: 3px;
 }
 .query-status.valid {
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
+    background: color-mix(in oklch, var(--success) 12%, var(--surface-card));
+    border: 1px solid color-mix(in oklch, var(--success) 30%, var(--line));
 }
-.query-status.valid .query-status-title { color: #059669; }
+.query-status.valid .query-status-title { color: var(--success); }
 .query-status.exhausted {
-    background: #fffbeb;
-    border: 1px solid #fde68a;
+    background: color-mix(in oklch, var(--warning) 16%, var(--surface-card));
+    border: 1px solid color-mix(in oklch, var(--warning) 35%, var(--line));
 }
 .query-status.exhausted .query-status-title { color: #d97706; }
 .query-status.expired {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
+    background: color-mix(in oklch, var(--danger) 10%, var(--surface-card));
+    border: 1px solid color-mix(in oklch, var(--danger) 30%, var(--line));
 }
-.query-status.expired .query-status-title { color: #dc2626; }
+.query-status.expired .query-status-title { color: var(--danger); }
 .query-status.disabled,
 .query-status.not-found {
-    background: #f3f4f6;
-    border: 1px solid #e5e7eb;
+    background: var(--surface-sunken);
+    border: 1px solid var(--line);
 }
 .query-status.disabled .query-status-title,
 .query-status.not-found .query-status-title {
@@ -982,16 +982,16 @@ body {
     text-align: center;
 }
 .sub-status-card.pending {
-    background: #fffbeb;
-    border: 1px solid #fde68a;
+    background: color-mix(in oklch, var(--warning) 16%, var(--surface-card));
+    border: 1px solid color-mix(in oklch, var(--warning) 35%, var(--line));
 }
 .sub-status-card.approved {
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
+    background: color-mix(in oklch, var(--success) 12%, var(--surface-card));
+    border: 1px solid color-mix(in oklch, var(--success) 30%, var(--line));
 }
 .sub-status-card.rejected {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
+    background: color-mix(in oklch, var(--danger) 10%, var(--surface-card));
+    border: 1px solid color-mix(in oklch, var(--danger) 30%, var(--line));
 }
 .sub-status-icon {
     font-size: 40px;
@@ -1004,8 +1004,8 @@ body {
     margin-bottom: 10px;
 }
 .sub-status-card.pending .sub-status-title { color: #d97706; }
-.sub-status-card.approved .sub-status-title { color: #059669; }
-.sub-status-card.rejected .sub-status-title { color: #dc2626; }
+.sub-status-card.approved .sub-status-title { color: var(--success); }
+.sub-status-card.rejected .sub-status-title { color: var(--danger); }
 
 .sub-status-info {
     text-align: left;
@@ -1032,9 +1032,9 @@ body {
 .sub-status-reason {
     margin-top: 10px;
     padding: 10px 14px;
-    background: #fee2e2;
+    background: color-mix(in oklch, var(--danger) 14%, var(--surface-card));
     border-radius: 8px;
-    color: #991b1b;
+    color: var(--danger);
     font-size: 13px;
     text-align: left;
     line-height: 1.6;
@@ -1095,22 +1095,22 @@ body {
     justify-content: space-between;
     gap: 10px;
     padding: 10px 14px;
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
     border-radius: 10px;
     cursor: pointer;
     transition: all 0.15s;
     font-size: 13.5px;
 }
 .related-item:hover:not(.current) {
-    border-color: var(--forest-600);
-    background: var(--forest-50);
+    border-color: var(--action);
+    background: var(--action-soft);
     transform: translateX(2px);
 }
 .related-item.current {
     cursor: default;
-    background: linear-gradient(135deg, #eff6ff, #dbeafe);
-    border-color: #93c5fd;
+    background: var(--action-soft);
+    border-color: var(--line-accent);
     box-shadow: 0 1px 3px rgba(59, 130, 246, 0.15);
 }
 .related-item.pending {
@@ -1132,7 +1132,7 @@ body {
 .related-item-id {
     font-family: 'Consolas', monospace;
     font-size: 12px;
-    color: #6b7280;
+    color: var(--text-subtle);
     flex-shrink: 0;
 }
 .related-item-title {
@@ -1157,31 +1157,31 @@ body {
     font-weight: 500;
     white-space: nowrap;
 }
-.related-item-badge.pending { background: #fef3c7; color: #92400e; }
-.related-item-badge.approved { background: #d1fae5; color: #065f46; }
-.related-item-badge.rejected { background: #fee2e2; color: #991b1b; }
+.related-item-badge.pending { background: color-mix(in oklch, var(--warning) 16%, var(--surface-card)); color: var(--accent-fg); }
+.related-item-badge.approved { background: color-mix(in oklch, var(--success) 12%, var(--surface-card)); color: var(--success); }
+.related-item-badge.rejected { background: color-mix(in oklch, var(--danger) 14%, var(--surface-card)); color: var(--danger); }
 .related-item-now {
     font-size: 11px;
-    color: #2563eb;
-    background: rgba(59, 130, 246, 0.12);
+    color: var(--text-link);
+    background: var(--action-soft);
     padding: 2px 8px;
     border-radius: 8px;
     font-weight: 600;
 }
 .related-item-arrow {
-    color: #9ca3af;
+    color: var(--text-faint);
     font-size: 18px;
     line-height: 1;
     transition: transform 0.15s;
 }
 .related-item:hover:not(.current) .related-item-arrow {
     transform: translateX(3px);
-    color: var(--forest-600);
+    color: var(--action);
 }
 .related-hint {
     margin-top: 10px;
     font-size: 12px;
-    color: #6b7280;
+    color: var(--text-subtle);
     text-align: center;
 }
 
@@ -1259,7 +1259,7 @@ body {
     padding: 4px 10px;
     border-radius: 12px;
     border: 1px solid var(--border);
-    background: #fff;
+    background: var(--surface-card);
     font-size: 11.5px;
     cursor: pointer;
     transition: all 0.15s;
@@ -1268,14 +1268,14 @@ body {
     color: var(--text);
 }
 .related-item-btn.view {
-    border-color: #10b981;
-    color: #059669;
-    background: rgba(16, 185, 129, 0.06);
+    border-color: var(--success);
+    color: var(--success);
+    background: var(--action-soft);
 }
 .related-item-btn.view:hover {
     background: #10b981;
     color: #fff;
-    border-color: #10b981;
+    border-color: var(--success);
 }
 .related-item-btn.edit {
     border-color: var(--primary);

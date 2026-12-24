@@ -425,7 +425,7 @@
             if (!data.success) return;
             show(mySubmissionsCard);
             if (!data.submissions || !data.submissions.length) {
-                mySubmissionsList.innerHTML = '<div style="color:#6b7280;font-size:13px;padding:12px;text-align:center;">暂无投稿记录，去上面填写提交吧～</div>';
+                mySubmissionsList.innerHTML = '<div style="color:var(--text-subtle,#6b7280);font-size:13px;padding:12px;text-align:center;">暂无投稿记录，去上面填写提交吧～</div>';
                 return;
             }
 
@@ -573,7 +573,7 @@
             queryResult.innerHTML = '<div class="query-status not-found"><div class="query-status-title">已取消验证</div></div>';
             return;
         }
-        queryResult.innerHTML = '<div style="text-align:center;padding:16px;color:#6b7280;">⟳ 查询中...</div>';
+        queryResult.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-subtle,#6b7280);">⟳ 查询中...</div>';
         try {
             const res = await fetch('/api/submission/query-code', {
                 method: 'POST',
@@ -765,7 +765,7 @@
             queryStatusResult.innerHTML = '<div class="query-status not-found"><div class="query-status-title">请输入查询码</div></div>';
             return;
         }
-        queryStatusResult.innerHTML = '<div style="text-align:center;padding:16px;color:#6b7280;">⟳ 查询中...</div>';
+        queryStatusResult.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-subtle,#6b7280);">⟳ 查询中...</div>';
 
         try {
             if (window.TSAction && !(await TSAction.ensure('submit-status'))) {
